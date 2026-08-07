@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAGE — Memecoin Quiz Arena</title>
+<style>
+:root{
+  --bg:#f5f2ea;
+  --surface:#ffffff;
+  --surface-2:#efe9db;
+  --border:#ddd6c4;
+  --text:#201d16;
+  --text-dim:#6b6558;
+  --accent:#b8720a;
+  --accent-soft:rgba(184,114,10,0.12);
+  --accent-ink:#ffffff;
+  --good:#1f9d6a;
+  --good-soft:rgba(31,157,106,0.12);
+  --bad:#c8323a;
+  --bad-soft:rgba(200,50,58,0.12);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0c0c10;
+    --surface:#17161c;
+    --surface-2:#201f27;
+    --border:#2c2b34;
+    --text:#f2efe8;
+    --text-dim:#9c98a8;
+    --accent:#ffb020;
+    --accent-soft:rgba(255,176,32,0.14);
+    --accent-ink:#171106;
+    --good:#34d399;
+    --good-soft:rgba(52,211,153,0.14);
+    --bad:#f2545b;
+    --bad-soft:rgba(242,84,91,0.14);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c0c10; --surface:#17161c; --surface-2:#201f27; --border:#2c2b34;
+  --text:#f2efe8; --text-dim:#9c98a8; --accent:#ffb020; --accent-soft:rgba(255,176,32,0.14);
+  --accent-ink:#171106; --good:#34d399; --good-soft:rgba(52,211,153,0.14);
+  --bad:#f2545b; --bad-soft:rgba(242,84,91,0.14);
+}
+:root[data-theme="light"]{
+  --bg:#f5f2ea; --surface:#ffffff; --surface-2:#efe9db; --border:#ddd6c4;
+  --text:#201d16; --text-dim:#6b6558; --accent:#b8720a; --accent-soft:rgba(184,114,10,0.12);
+  --accent-ink:#ffffff; --good:#1f9d6a; --good-soft:rgba(31,157,106,0.12);
+  --bad:#c8323a; --bad-soft:rgba(200,50,58,0.12);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Consolas,"Liberation Mono",Menlo,monospace;}
+h1,h2,h3{font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-wrap:balance;margin:0;}
+button{font:inherit;color:inherit;}
+::selection{background:var(--accent-soft);}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+.topbar{
+  position:sticky; top:0; z-index:10;
+  background:var(--bg);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(6px);
+}
+.topbar-inner{
+  max-width:880px; margin:0 auto; padding:16px 20px;
+  display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+}
+.wordmark{
+  display:flex; align-items:baseline; gap:2px; cursor:pointer; background:none; border:none; padding:0;
+}
+.wordmark-text{
+  font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;
+  font-weight:800; font-size:22px; letter-spacing:0.1em; color:var(--text);
+}
+.wordmark-cursor{color:var(--accent); animation:blink 1.1s steps(1) infinite;}
+@keyframes blink{50%{opacity:0;}}
+.wordmark-sub{font-size:10px; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-dim); margin-left:8px;}
+
+.tabs{display:flex; gap:4px;}
+.tab-btn{
+  background:none; border:1px solid transparent; padding:8px 14px; cursor:pointer;
+  font-size:13px; font-weight:600; letter-spacing:0.02em; color:var(--text-dim); border-radius:2px;
+}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--text); border-color:var(--border); background:var(--surface);}
+
+.stats-readout{display:flex; align-items:center; gap:14px;}
+.stat{text-align:right;}
+.stat-value{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-weight:700; font-size:16px; font-variant-numeric:tabular-nums; color:var(--accent);}
+.stat-label{font-size:9px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-dim);}
+.reset-btn{
+  background:none; border:1px solid var(--border); color:var(--text-dim); font-size:11px;
+  padding:7px 10px; cursor:pointer; border-radius:2px; letter-spacing:0.02em;
+}
+.reset-btn:hover{color:var(--bad); border-color:var(--bad);}
+
+.app{max-width:880px; margin:0 auto; padding:28px 20px 100px;}
+
+.hero-line{display:flex; align-items:center; gap:10px; margin-bottom:4px;}
+.eyebrow{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent);}
+.hero-title{font-size:26px; font-weight:800; letter-spacing:-0.01em; margin:6px 0 6px;}
+.hero-sub{color:var(--text-dim); font-size:14px; max-width:60ch; margin-bottom:28px;}
+
+.tier-list{display:flex; flex-direction:column; gap:14px;}
+.tier-card{
+  position:relative; background:var(--surface); border:1px solid var(--border);
+  padding:20px 22px 20px 40px; overflow:hidden; transition:border-color .15s ease;
+}
+.tier-card:hover{border-color:var(--accent);}
+.tier-card::before{
+  content:""; position:absolute; left:0; top:0; bottom:0; width:22px;
+  background-image:repeating-linear-gradient(90deg, var(--accent) 0 2px, transparent 2px 7px);
+  opacity:0.55;
+}
+.tier-top{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:6px; flex-wrap:wrap;}
+.tier-name{font-size:18px; font-weight:800; letter-spacing:-0.01em;}
+.tier-sub{font-size:12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.08em;}
+.tier-count{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-size:12px; color:var(--text-dim); font-variant-numeric:tabular-nums;}
+.bar-track{height:6px; background:var(--surface-2); border-radius:3px; overflow:hidden; margin:10px 0 14px;}
+.bar-fill{height:100%; background:var(--accent); border-radius:3px; transition:width .6s ease;}
+.tier-bottom{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+.tier-pct{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-size:13px; color:var(--text-dim); font-variant-numeric:tabular-nums;}
+.btn{
+  background:var(--accent); color:var(--accent-ink); border:none; padding:10px 18px;
+  font-weight:700; font-size:13px; letter-spacing:0.02em; cursor:pointer; border-radius:2px;
+  transition:filter .15s ease, transform .1s ease;
+}
+.btn:hover{filter:brightness(1.08);}
+.btn:active{transform:scale(0.98);}
+.btn-ghost{
+  background:none; color:var(--text); border:1px solid var(--border); padding:10px 18px;
+  font-weight:700; font-size:13px; cursor:pointer; border-radius:2px;
+}
+.btn-ghost:hover{border-color:var(--accent); color:var(--accent);}
+.btn:disabled{opacity:0.4; cursor:not-allowed; filter:none;}
+
+.quiz-card{background:var(--surface); border:1px solid var(--border); padding:30px;}
+.quiz-meta{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+.quiz-progress{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-size:12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.08em; font-variant-numeric:tabular-nums;}
+.quiz-term{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-size:12px; color:var(--accent); text-transform:uppercase; letter-spacing:0.1em; font-weight:700;}
+.quiz-question{font-size:19px; font-weight:700; letter-spacing:-0.01em; margin:14px 0 22px; text-wrap:balance;}
+
+.options{display:flex; flex-direction:column; gap:10px; margin-bottom:22px;}
+.option-btn{
+  display:flex; align-items:center; gap:12px; text-align:left; width:100%;
+  background:var(--surface-2); border:1px solid var(--border); padding:14px 16px;
+  cursor:pointer; font-size:14px; border-radius:2px; transition:border-color .12s ease, background .12s ease;
+}
+.option-btn:hover:not(:disabled){border-color:var(--accent);}
+.option-btn.selected{border-color:var(--accent); background:var(--accent-soft);}
+.option-btn.correct{border-color:var(--good); background:var(--good-soft);}
+.option-btn.wrong{border-color:var(--bad); background:var(--bad-soft);}
+.option-btn:disabled{cursor:default;}
+.option-mark{
+  font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-size:12px; color:var(--text-dim);
+  width:18px; height:18px; border:1px solid var(--border); border-radius:50%;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.option-btn.correct .option-mark{border-color:var(--good); color:var(--good);}
+.option-btn.wrong .option-mark{border-color:var(--bad); color:var(--bad);}
+
+.explain{
+  background:var(--surface-2); border-left:3px solid var(--accent); padding:12px 16px;
+  font-size:13px; color:var(--text-dim); margin-bottom:22px; display:none;
+}
+.explain.show{display:block;}
+
+.quiz-actions{display:flex; justify-content:flex-end; gap:10px;}
+
+.result-wrap{text-align:left;}
+.result-kicker{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-size:12px; color:var(--accent); text-transform:uppercase; letter-spacing:0.12em; margin-bottom:10px;}
+.result-score{font-size:34px; font-weight:800; letter-spacing:-0.02em; margin-bottom:4px;}
+.result-xp{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-size:15px; color:var(--good); font-weight:700; margin-bottom:20px; font-variant-numeric:tabular-nums;}
+.result-actions{display:flex; gap:10px; flex-wrap:wrap;}
+
+.lex-controls{display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;}
+.lex-search{
+  flex:1; min-width:180px; background:var(--surface); border:1px solid var(--border); color:var(--text);
+  padding:10px 12px; font-size:14px; border-radius:2px;
+}
+.lex-search:focus{border-color:var(--accent); outline:none;}
+.chip{
+  background:var(--surface); border:1px solid var(--border); color:var(--text-dim); padding:9px 14px;
+  font-size:12px; font-weight:700; letter-spacing:0.03em; cursor:pointer; border-radius:2px;
+}
+.chip.active{border-color:var(--accent); color:var(--accent); background:var(--accent-soft);}
+
+.lex-list{display:flex; flex-direction:column;}
+.lex-item{padding:16px 4px; border-bottom:1px solid var(--border); display:flex; flex-direction:column; gap:6px;}
+.lex-item:last-child{border-bottom:none;}
+.lex-top{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.lex-term{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-weight:800; font-size:14px; letter-spacing:0.02em;}
+.lex-badge{font-size:9px; letter-spacing:0.1em; text-transform:uppercase; padding:2px 7px; border-radius:2px; color:var(--accent-ink); background:var(--accent);}
+.lex-badge.tier-basic{opacity:0.5;}
+.lex-badge.tier-adv{opacity:0.75;}
+.lex-badge.tier-pro{opacity:1;}
+.lex-learned{font-size:11px; color:var(--good); font-weight:700; margin-left:auto;}
+.lex-def{font-size:13px; color:var(--text-dim); max-width:68ch;}
+.lex-empty{color:var(--text-dim); font-size:14px; padding:30px 4px; text-align:center;}
+
+.footnote{margin-top:36px; font-size:12px; color:var(--text-dim); border-top:1px solid var(--border); padding-top:16px;}
+
+.user-chip{display:flex; align-items:center; gap:8px;}
+.user-avatar{width:26px; height:26px; border-radius:50%; border:1px solid var(--border); display:block; object-fit:cover; background:var(--surface-2);}
+.user-name{font-size:12px; font-weight:700; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+.gate-wrap{
+  max-width:460px; margin:60px auto 0; text-align:center; background:var(--surface);
+  border:1px solid var(--border); padding:40px 32px;
+}
+.gate-eyebrow{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); margin-bottom:10px;}
+.gate-title{font-size:24px; font-weight:800; letter-spacing:-0.01em; margin-bottom:12px;}
+.gate-sub{font-size:14px; color:var(--text-dim); margin-bottom:26px;}
+.discord-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  background:var(--accent); color:var(--accent-ink); border:none; padding:13px 26px;
+  font-weight:700; font-size:14px; letter-spacing:0.02em; cursor:pointer; border-radius:2px; width:100%;
+}
+.discord-btn:hover{filter:brightness(1.08);}
+.gate-error{margin-top:18px; font-size:12px; color:var(--bad);}
+.gate-config-error{max-width:460px; margin:60px auto 0; background:var(--bad-soft); border:1px solid var(--bad); padding:20px 24px; font-size:13px; color:var(--text);}
+
+.loading-wrap{max-width:460px; margin:100px auto 0; text-align:center; color:var(--text-dim); font-size:13px; font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; letter-spacing:0.04em;}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+}
+
+@media (max-width:520px){
+  .hero-title{font-size:22px;}
+  .quiz-card{padding:22px 18px;}
+  .stats-readout{gap:10px;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <button class="wordmark" id="logoBtn" aria-label="Zur Übersicht">
+      <span class="wordmark-text">CAGE<span class="wordmark-cursor">_</span></span>
+      <span class="wordmark-sub">Memecoin Quiz Arena</span>
+    </button>
+    <div class="tabs" id="tabs">
+      <button class="tab-btn" data-view="home">Übersicht</button>
+      <button class="tab-btn" data-view="lexikon">Lexikon</button>
+    </div>
+    <div class="stats-readout" id="statsArea"></div>
+  </div>
+</div>
+
+<div class="app" id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+"use strict";
+
+var QUESTIONS = [
+  {id:"b1", tier:"basic", term:"MC", q:"Wofür steht die Abkürzung MC beim Trading?", options:["Market Cap","Max Coins","Mint Contract"], correct:0, note:"Market Cap = Kurs mal zirkulierende Menge. Zeigt die aktuelle Gesamtbewertung eines Coins."},
+  {id:"b2", tier:"basic", term:"Rug Pull", q:"Wie nennt man es, wenn die Entwickler eines Coins plötzlich die Liquidität abziehen und das Projekt verlassen?", options:["Rug Pull","Soft Landing","Cold Wallet"], correct:0, note:"Der Klassiker im Memecoin-Space: Liquidität weg, Chart senkrecht runter, Team unauffindbar."},
+  {id:"b3", tier:"basic", term:"ATH", q:"Wofür steht ATH?", options:["All Time High","Average Token Holding","Active Trade Hour"], correct:0, note:"Der höchste jemals erreichte Kurs eines Coins."},
+  {id:"b4", tier:"basic", term:"ATL", q:"Und wofür steht ATL, das Gegenstück zu ATH?", options:["All Time Low","Average Trade Limit","Automated Trade Line"], correct:0, note:"Der tiefste jemals erreichte Kurs — bei Memecoins oft nahe null."},
+  {id:"b5", tier:"basic", term:"HODL", q:"Was bedeutet HODL in der Trading-Community?", options:["Einen Coin langfristig halten, egal was passiert","Einen Coin sofort nach Kauf verkaufen","Ein automatisierter Handelsbot"], correct:0, note:"Entstanden aus einem Tippfehler für 'hold' — steht heute für stures Durchhalten."},
+  {id:"b6", tier:"basic", term:"FOMO", q:"Wofür steht FOMO?", options:["Fear Of Missing Out","Future Order Market Option","Fast On-chain Money Order"], correct:0, note:"Die Angst, eine Rallye zu verpassen — treibt viele zu überstürzten Käufen am Top."},
+  {id:"b7", tier:"basic", term:"FUD", q:"Was bedeutet FUD?", options:["Fear, Uncertainty, Doubt","Funded User Deposit","Final Underlying Data"], correct:0, note:"Negative Stimmung oder Gerüchte, die gestreut werden, um den Kurs zu drücken."},
+  {id:"b8", tier:"basic", term:"DYOR", q:"Wofür steht die häufig gesehene Abkürzung DYOR?", options:["Do Your Own Research","Double Your Order Ratio","Delay Your Order Request"], correct:0, note:"Der Standard-Disclaimer der Community: Niemand haftet für deine Entscheidung."},
+  {id:"b9", tier:"basic", term:"CA", q:"Was ist mit 'CA' bei einem Memecoin gemeint?", options:["Contract Address","Coin Allocation","Cash Advance"], correct:0, note:"Die eindeutige Adresse des Token-Vertrags — der einzig sichere Weg, den echten Coin zu finden."},
+  {id:"b10", tier:"basic", term:"DEX", q:"Wofür steht DEX?", options:["Decentralized Exchange","Digital Exchange Index","Delayed Execution"], correct:0, note:"Eine Handelsplattform ohne zentrale Instanz, z.B. Raydium oder Uniswap."},
+  {id:"b11", tier:"basic", term:"CEX", q:"Und was ist eine CEX?", options:["Eine zentrale, von einer Firma betriebene Börse","Ein dezentrales Wallet","Ein Layer-2-Netzwerk"], correct:0, note:"Beispiele: Binance, Coinbase, Bybit — mit Kundenkonto und KYC."},
+  {id:"b12", tier:"basic", term:"Whale", q:"Wie nennt man eine Wallet, die einen sehr großen Anteil eines Coins hält?", options:["Whale","Anchor","Vault"], correct:0, note:"Ein einzelner Verkauf einer Whale kann den ganzen Chart einbrechen lassen."},
+  {id:"b13", tier:"basic", term:"Diamond Hands", q:"Was bedeutet 'Diamond Hands'?", options:["Einen Coin trotz starker Kursverluste weiter halten","Sofort bei kleinem Gewinn verkaufen","Nur in Bitcoin investieren"], correct:0, note:"Das Gegenteil von Paper Hands — stures Durchhalten, komme was wolle."},
+  {id:"b14", tier:"basic", term:"Paper Hands", q:"Was sind 'Paper Hands'?", options:["Jemand, der bei den ersten roten Kerzen panisch verkauft","Jemand, der nie verkauft","Ein Wallet ohne echtes Guthaben"], correct:0, note:"Schwache Nerven — verkauft aus Angst, oft kurz vor der Erholung."},
+  {id:"b15", tier:"basic", term:"Ape In", q:"Was heißt es, bei einem Coin 'reinzuapen'?", options:["Impulsiv und ohne große Recherche investieren","Ein Projekt technisch prüfen","Liquidität hinzufügen"], correct:0, note:"Klassisches Degen-Verhalten: erst kaufen, Fragen später."},
+  {id:"b16", tier:"basic", term:"Moonbag", q:"Was ist ein 'Moonbag'?", options:["Ein kleiner Restbestand, den man nach Teilverkauf behält, falls der Coin weiter steigt","Ein Wallet nur für Airdrops","Der erste Kauf bei einem neuen Coin"], correct:0, note:"Gewinn absichern, aber trotzdem im Spiel bleiben, falls es 'to the moon' geht."},
+  {id:"b17", tier:"basic", term:"Bag Holder", q:"Wer ist ein 'Bag Holder'?", options:["Jemand, der auf einem wertlos gewordenen Coin sitzen bleibt","Jemand, der nur ETFs hält","Ein Entwickler, der Token verbrennt"], correct:0, note:"Meist die, die nach dem Rug Pull oder Dump als Letzte noch halten."},
+  {id:"b18", tier:"basic", term:"Presale", q:"Was ist ein 'Presale'?", options:["Ein Vorverkauf von Token vor dem offiziellen Launch","Der erste Handelstag an einer Börse","Ein Verkaufsverbot für Insider"], correct:0, note:"Frühe Käufer bekommen oft einen Rabatt — aber auch mehr Risiko."},
+  {id:"b19", tier:"basic", term:"Airdrop", q:"Was ist ein 'Airdrop'?", options:["Eine kostenlose Verteilung von Token an Wallets","Ein plötzlicher Kurssturz","Ein Verbot für Bots"], correct:0, note:"Oft Marketing oder Belohnung für frühe Nutzer und Halter."},
+  {id:"b20", tier:"basic", term:"Dogecoin", q:"Welcher Coin gilt allgemein als der erste große Memecoin?", options:["Dogecoin","Shiba Inu","Bonk"], correct:0, note:"Gestartet 2013 als Scherz auf Bitcoin, geprägt vom Shiba-Inu-Meme — der Urvater aller Memecoins."},
+
+  {id:"a1", tier:"adv", term:"FDV", q:"Wofür steht FDV?", options:["Fully Diluted Valuation","Fixed Deposit Value","Fast Delivery Volume"], correct:0, note:"Bewertung, wenn ALLE Token (auch noch nicht im Umlauf) zum aktuellen Preis existieren würden — oft deutlich höher als die MC."},
+  {id:"a2", tier:"adv", term:"Liquidity Pool", q:"Was ist ein Liquidity Pool (LP)?", options:["Ein Topf aus zwei Assets, der den Handel auf einer DEX ermöglicht","Eine Liste aller Wallets eines Coins","Ein Sperrkonto der Entwickler"], correct:0, note:"Ohne LP kein Handel — je größer der Pool, desto stabiler der Preis bei großen Trades."},
+  {id:"a3", tier:"adv", term:"LP Locked/Burned", q:"Was bedeutet es, wenn die Liquidität eines Coins 'gelockt' oder 'verbrannt' ist?", options:["Sie kann von den Entwicklern nicht mehr abgezogen werden","Der Coin kann nicht mehr gehandelt werden","Alle Token wurden vernichtet"], correct:0, note:"Ein starkes Sicherheitssignal gegen einen klassischen Rug Pull."},
+  {id:"a4", tier:"adv", term:"Slippage", q:"Was bezeichnet 'Slippage' beim Trading?", options:["Die Abweichung zwischen erwartetem und tatsächlich ausgeführtem Preis","Eine Gebühr für Wallet-Transfers","Der Zeitverzug bis eine Order sichtbar wird"], correct:0, note:"Bei geringer Liquidität oder hoher Volatilität kann die Slippage extrem ausschlagen."},
+  {id:"a5", tier:"adv", term:"Mint Authority", q:"Was bedeutet es, wenn ein Coin noch eine aktive 'Mint Authority' hat?", options:["Die Entwickler können jederzeit neue Token erschaffen","Der Coin kann nicht verkauft werden","Der Vertrag wurde geprüft"], correct:0, note:"Gefährlich: Das Team könnte den Umlauf beliebig aufblähen und den Kurs verwässern."},
+  {id:"a6", tier:"adv", term:"Freeze Authority", q:"Was ermöglicht eine aktive 'Freeze Authority'?", options:["Wallets oder Transfers eines Coins einzufrieren","Den Kurs künstlich zu erhöhen","Liquidität automatisch zu sperren"], correct:0, note:"Ein Red Flag: Die Entwickler könnten dein Guthaben theoretisch blockieren."},
+  {id:"a7", tier:"adv", term:"Contract Renounced", q:"Was heißt es, wenn ein Vertrag 'renounced' wurde?", options:["Die Entwickler haben die Kontrolle über den Vertrag endgültig abgegeben","Der Coin wurde von der Börse entfernt","Alle Käufe wurden rückgängig gemacht"], correct:0, note:"Danach kann niemand mehr Mint- oder Freeze-Rechte nutzen — mehr Vertrauen, aber auch keine Fixes mehr möglich."},
+  {id:"a8", tier:"adv", term:"Honeypot", q:"Was ist ein 'Honeypot'-Coin?", options:["Ein Coin, den man kaufen, aber nicht wieder verkaufen kann","Ein Coin mit besonders hoher Liquidität","Ein Coin, der nur auf einer CEX gelistet ist"], correct:0, note:"Eine klassische Falle im Vertragscode — vor dem Kauf immer mit einem Checker prüfen."},
+  {id:"a9", tier:"adv", term:"Sniper Bot", q:"Was macht ein 'Sniper Bot' bei einem neuen Coin-Launch?", options:["Kauft automatisiert in der ersten Sekunde nach Launch","Verkauft automatisch bei Verlust","Sperrt die Liquidität"], correct:0, note:"Snipers sichern sich oft die günstigsten Preise, bevor normale Käufer überhaupt reagieren können."},
+  {id:"a10", tier:"adv", term:"Bonding Curve", q:"Was beschreibt eine 'Bonding Curve', z.B. bei pump.fun?", options:["Ein Preismechanismus, bei dem der Preis mit jedem Kauf automatisch steigt","Ein Chart-Muster für den Ausstieg","Eine Liste vertrauenswürdiger Entwickler"], correct:0, note:"Kein klassischer LP-Pool nötig — der Preis ergibt sich direkt aus einer Formel, bis der Coin 'migriert'."},
+  {id:"a11", tier:"adv", term:"Stealth Launch", q:"Was ist ein 'Stealth Launch'?", options:["Ein Launch ganz ohne Vorankündigung","Ein Launch nur für VIP-Wallets","Ein Launch mit Whitelist-Pflicht"], correct:0, note:"Soll verhindern, dass Bots und Insider vor allen anderen zuschlagen — funktioniert nicht immer."},
+  {id:"a12", tier:"adv", term:"Fair Launch", q:"Was bedeutet 'Fair Launch'?", options:["Alle können zum gleichen Zeitpunkt und zu gleichen Konditionen einsteigen, keine Insider-Bevorzugung","Der Coin wird von einer Behörde geprüft","Es gibt eine garantierte Preisobergrenze"], correct:0, note:"Kein Presale, kein Team-Vorteil — zumindest in der Theorie."},
+  {id:"a13", tier:"adv", term:"Dev Wallet", q:"Was ist mit 'Dev Wallet' gemeint?", options:["Die Wallet-Adresse der Entwickler eines Coins","Eine Wallet nur für Airdrops","Eine Wallet, die niemals Token verkaufen darf"], correct:0, note:"Wird oft beobachtet — hohe Dev-Verkäufe sind meist ein Warnsignal."},
+  {id:"a14", tier:"adv", term:"Vesting", q:"Was bedeutet 'Vesting' bei Token?", options:["Token werden über einen festgelegten Zeitraum schrittweise freigegeben","Token werden sofort verbrannt","Token werden automatisch reinvestiert"], correct:0, note:"Soll verhindern, dass Team oder Investoren sofort alles auf einmal dumpen."},
+  {id:"a15", tier:"adv", term:"Buy/Sell Tax", q:"Was ist eine 'Buy/Sell Tax' bei einem Coin?", options:["Eine Gebühr, die bei jedem Kauf oder Verkauf automatisch abgezogen wird","Eine staatliche Steuer auf Krypto-Gewinne","Eine Strafe für zu schnelles Verkaufen"], correct:0, note:"Fließt oft in Marketing oder direkt an die Entwickler — bei sehr hohen Taxes ist Vorsicht geboten."},
+  {id:"a16", tier:"adv", term:"Circulating Supply", q:"Was unterscheidet 'Circulating Supply' von 'Total Supply'?", options:["Circulating Supply ist die aktuell im Umlauf befindliche Menge, Total Supply die Gesamtmenge inkl. gesperrter Token","Beide meinen exakt dasselbe","Circulating Supply zählt nur verbrannte Token"], correct:0, note:"Wichtig für die echte MC-Berechnung — viel gesperrte Supply kann später den Kurs drücken."},
+  {id:"a17", tier:"adv", term:"Burn", q:"Was passiert bei einem Token 'Burn'?", options:["Token werden dauerhaft und nachweisbar aus dem Umlauf entfernt","Token werden eingefroren und später zurückgegeben","Der Vertrag wird gelöscht"], correct:0, note:"Reduziert die Supply — soll theoretisch den Wert der übrigen Token stützen."},
+  {id:"a18", tier:"adv", term:"pump.fun", q:"Wie heißt die bekannteste Launchpad-Plattform für neue Memecoins auf Solana?", options:["pump.fun","MoonLaunch","CoinFactory"], correct:0, note:"Ermöglicht jedem, in Minuten einen eigenen Coin über eine Bonding Curve zu starten."},
+
+  {id:"p1", tier:"pro", term:"MEV", q:"Wofür steht MEV?", options:["Maximal Extractable Value","Market Entry Volume","Managed Exchange Vault"], correct:0, note:"Zusatzgewinn, den Bots durch geschickte Reihenfolge von Transaktionen im Block abschöpfen."},
+  {id:"p2", tier:"pro", term:"Sandwich Attack", q:"Wie funktioniert eine 'Sandwich Attack'?", options:["Ein Bot platziert eine Order direkt vor und nach deinem Trade, um vom Kursimpact zu profitieren","Zwei Wallets tauschen gleichzeitig denselben Coin","Ein Coin wird von zwei Börsen gleichzeitig gelistet"], correct:0, note:"Deine eigene Order treibt den Preis hoch, der Bot verkauft direkt danach in den von dir verursachten Anstieg."},
+  {id:"p3", tier:"pro", term:"Front-Running", q:"Was ist 'Front-Running' im Mempool?", options:["Eine Transaktion wird gesehen und mit höherer Gebühr überholt, bevor sie bestätigt wird","Ein Coin wird vor dem offiziellen Launch gehandelt","Eine Wallet wird vor allen anderen erstellt"], correct:0, note:"Bots scannen ausstehende Transaktionen und schneiden schnellere Trades davor ein."},
+  {id:"p4", tier:"pro", term:"Bundler/Insider", q:"Was bezeichnet man beim Launch als 'Bundler' oder koordinierte Insider-Wallets?", options:["Mehrere Wallets, die beim Launch abgesprochen gleichzeitig kaufen, um den Preis künstlich zu pumpen","Ein Tool, das mehrere Coins gleichzeitig anzeigt","Eine Sammel-Wallet für Airdrops"], correct:0, note:"Erzeugt einen künstlichen Hype-Chart — echtes organisches Volumen sieht anders aus."},
+  {id:"p5", tier:"pro", term:"Bubble Maps", q:"Wofür wird ein Tool wie 'Bubble Maps' genutzt?", options:["Um zu visualisieren, wie Holder-Wallets eines Coins miteinander verbunden sind","Um den Kursverlauf vorherzusagen","Um Gas-Gebühren zu senken"], correct:0, note:"Zeigt Cluster verbundener Wallets — ein starkes Warnsignal für abgesprochene Insider."},
+  {id:"p6", tier:"pro", term:"Smart Money", q:"Was meint man mit 'Smart Money' im Memecoin-Space?", options:["Wallets nachweislich erfolgreicher oder gut informierter Trader, denen andere folgen","Geld, das automatisch reinvestiert wird","Ein von der Börse garantiertes Guthaben"], correct:0, note:"Wallet-Tracker beobachten diese Adressen, um früh in aussichtsreiche Coins einzusteigen."},
+  {id:"p7", tier:"pro", term:"Wash Trading", q:"Was ist 'Wash Trading'?", options:["Künstlich erzeugtes Handelsvolumen, z.B. durch Trades mit sich selbst oder abgesprochenen Wallets","Das Waschen von Geld über eine Mixer-Wallet","Ein automatisiertes Stop-Loss-System"], correct:0, note:"Soll echtes Interesse vortäuschen und Coins in Trending-Listen pushen."},
+  {id:"p8", tier:"pro", term:"Market Maker", q:"Welche Rolle spielt ein 'Market Maker'?", options:["Stellt durch ständige Kauf- und Verkaufsorders Liquidität und engere Spreads bereit","Legt den Startpreis eines Coins gesetzlich fest","Prüft Verträge auf Sicherheitslücken"], correct:0, note:"Kann bei Memecoins auch missbraucht werden, um Charts künstlich attraktiv aussehen zu lassen."},
+  {id:"p9", tier:"pro", term:"Migration", q:"Was passiert bei der 'Migration' eines Bonding-Curve-Coins, z.B. auf Raydium?", options:["Der Coin wechselt von der Bonding Curve in einen echten Liquiditätspool auf einer DEX","Der Coin wechselt die Blockchain","Die Entwickler tauschen die Wallet"], correct:0, note:"Passiert meist nach Erreichen einer bestimmten Marktkapitalisierung — oft ein kritischer Moment für den Chart."},
+  {id:"p10", tier:"pro", term:"Impermanent Loss", q:"Was ist 'Impermanent Loss'?", options:["Ein potenzieller Verlust für Liquiditätsanbieter durch Preisverschiebung zwischen den gepoolten Assets","Ein Verlust durch eine fehlgeschlagene Transaktion","Eine temporäre Kontosperre bei einer CEX"], correct:0, note:"Betrifft alle, die Liquidität bereitstellen — der Verlust wird erst beim Abzug 'permanent'."},
+  {id:"p11", tier:"pro", term:"On-Chain-Analyse", q:"Was versteht man unter 'On-Chain-Analyse'?", options:["Die Auswertung von Blockchain-Daten wie Wallet-Bewegungen und Transfers statt reiner Chartanalyse","Eine Analyse des Quellcodes eines Vertrags","Die technische Analyse von Kerzencharts"], correct:0, note:"Zeigt z.B., ob Whales kaufen oder verkaufen — oft aussagekräftiger als der Chart allein."},
+  {id:"p12", tier:"pro", term:"Multisig", q:"Was ist eine 'Multisig'-Wallet?", options:["Eine Wallet, die mehrere Unterschriften verschiedener Personen für eine Transaktion benötigt","Eine Wallet mit mehreren Blockchain-Adressen gleichzeitig","Eine Wallet, die automatisch mehrere Coins kauft"], correct:0, note:"Erhöht die Sicherheit bei Team-Wallets — eine einzelne Person kann nicht allein Gelder bewegen."},
+  {id:"p13", tier:"pro", term:"Jito Bundle", q:"Was ist ein 'Jito Bundle' im Solana-Ökosystem?", options:["Mehrere gebündelte Transaktionen, die atomar (alles oder nichts) ausgeführt werden, oft für Sniping und MEV genutzt","Ein Sammel-Airdrop für neue Wallets","Ein Bündel aus mehreren Coins als ein Asset"], correct:0, note:"Wird u.a. genutzt, um beim Launch garantiert unter den ersten Käufern zu sein."},
+  {id:"p14", tier:"pro", term:"Narrative/Meta", q:"Was meint man in der Trading-Szene mit der aktuellen 'Narrative' oder 'Meta'?", options:["Das gerade angesagte Thema, das viele neue Coin-Launches antreibt, z.B. AI-Coins oder Animal-Coins","Die offizielle Roadmap eines Projekts","Eine Warnung vor einem Rug Pull"], correct:0, note:"Coins, die zur aktuellen Meta passen, bekommen oft deutlich mehr Aufmerksamkeit und Volumen."},
+  {id:"p15", tier:"pro", term:"Ratio", q:"Was bedeutet es in der Krypto-Twitter-Sprache (CT), wenn ein Post 'geratioed' wurde?", options:["Die Antwort hat mehr Reaktionen bekommen als der Ursprungspost","Der Post wurde von der Plattform entfernt","Der Coin im Post ist um ein Vielfaches gestiegen"], correct:0, note:"Gilt als Zeichen, dass die Community dem Ursprungspost öffentlich widerspricht."},
+  {id:"p16", tier:"pro", term:"Solana", q:"Auf welcher Blockchain finden aktuell die mit Abstand meisten neuen Memecoin-Launches statt?", options:["Solana","Bitcoin","Litecoin"], correct:0, note:"Extrem niedrige Gebühren und hohe Geschwindigkeit machen Solana zum Haupt-Spielplatz für neue Memecoins."},
+
+  {id:"gr1", tier:"basic", cat:"Grundlagen", term:"Blockchain", q:"Was ist eine Blockchain im Kern?", options:["Eine öffentliche, verkettete Datenbank, die von vielen Rechnern gemeinsam geführt wird","Ein privates Konto bei einer Krypto-Börse","Ein Programm, das Kursverläufe vorhersagt"], correct:0, note:"Jeder neue Block verweist auf den vorherigen — dadurch lassen sich Einträge im Nachhinein praktisch nicht mehr ändern."},
+  {id:"gr2", tier:"basic", cat:"Grundlagen", term:"Dezentralisierung", q:"Was bedeutet 'Dezentralisierung' bei Kryptowährungen?", options:["Keine einzelne Instanz kontrolliert das Netzwerk allein","Der Coin wird nur auf einer Börse gehandelt","Alle Entscheidungen trifft ein zentrales Entwicklerteam"], correct:0, note:"Viele unabhängige Teilnehmer statt einer zentralen Behörde — das Grundversprechen von Krypto."},
+  {id:"gr3", tier:"basic", cat:"Grundlagen", term:"Wallet", q:"Was ist eine Krypto-'Wallet'?", options:["Ein digitales Werkzeug, um Kryptowährungen zu verwalten und Transaktionen zu signieren","Ein Sparkonto bei einer klassischen Bank","Ein Ort, an dem Coins physisch gelagert werden"], correct:0, note:"Sie speichert nicht wirklich Coins, sondern die Schlüssel, mit denen du über sie verfügst."},
+  {id:"gr4", tier:"basic", cat:"Grundlagen", term:"Seed Phrase", q:"Was ist eine 'Seed Phrase' (Recovery Phrase)?", options:["Eine Wortfolge, mit der man eine Wallet komplett wiederherstellen kann","Ein Passwort für eine einzelne Website","Der Name eines neuen Coins beim Launch"], correct:0, note:"Meist 12 oder 24 Wörter — wer sie kennt, hat vollen Zugriff auf die Wallet. Niemals teilen."},
+  {id:"gr5", tier:"basic", cat:"Grundlagen", term:"Private Key", q:"Wofür wird der 'Private Key' einer Wallet gebraucht?", options:["Um Transaktionen zu signieren und damit zu beweisen, dass man der Besitzer ist","Um den aktuellen Kurs eines Coins abzufragen","Um sich bei einer Discord-Community anzumelden"], correct:0, note:"Geheim wie ein Generalschlüssel — wer ihn hat, kontrolliert die Wallet vollständig."},
+  {id:"gr6", tier:"basic", cat:"Grundlagen", term:"Wallet-Adresse", q:"Was ist eine Wallet-Adresse?", options:["Die öffentlich sichtbare Kennung, an die man Coins senden kann","Ein geheimer Code, den man niemals zeigen darf","Der Name eines Coins in Großbuchstaben"], correct:0, note:"Darf man bedenkenlos teilen — sie funktioniert ungefähr wie eine Kontonummer, nur öffentlich einsehbar."},
+  {id:"gr7", tier:"basic", cat:"Grundlagen", term:"Hot Wallet vs Cold Wallet", q:"Was unterscheidet eine 'Hot Wallet' von einer 'Cold Wallet'?", options:["Hot Wallet ist mit dem Internet verbunden, Cold Wallet wird offline aufbewahrt","Hot Wallet ist für Bitcoin, Cold Wallet für Altcoins","Beide meinen dasselbe, nur andere Bezeichnung"], correct:0, note:"Cold Wallets (z.B. Hardware-Wallets) gelten als sicherer, weil sie nie direkt mit dem Netz verbunden sind."},
+  {id:"gr8", tier:"basic", cat:"Grundlagen", term:"Gas Fee", q:"Was ist eine 'Gas Fee' bzw. Transaktionsgebühr?", options:["Die Gebühr, die man zahlt, damit eine Transaktion im Netzwerk verarbeitet wird","Eine Steuer, die der Staat auf jeden Trade erhebt","Eine einmalige Gebühr beim Erstellen der Wallet"], correct:0, note:"Geht an die Validatoren/Miner, die die Transaktion verarbeiten — Höhe hängt vom Netzwerk und der Auslastung ab."},
+  {id:"gr9", tier:"basic", cat:"Grundlagen", term:"Smart Contract", q:"Was ist ein 'Smart Contract'?", options:["Ein Programm, das automatisch nach festen Regeln auf der Blockchain abläuft","Ein rechtlich bindender Papiervertrag zwischen Käufer und Verkäufer","Ein Chat-Bot, der Trading-Tipps gibt"], correct:0, note:"Läuft ohne Mittelsmann ab — z.B. ein Token-Vertrag oder eine DEX basieren auf Smart Contracts."},
+  {id:"gr10", tier:"basic", cat:"Grundlagen", term:"Token vs Coin", q:"Was unterscheidet einen 'Token' von einem 'Coin' im engeren Sinne?", options:["Ein Coin hat seine eigene Blockchain, ein Token läuft auf einer bestehenden Blockchain","Beide Begriffe bedeuten exakt dasselbe ohne jeden Unterschied","Ein Token ist immer wertlos, ein Coin nicht"], correct:0, note:"Bitcoin und Solana sind Coins mit eigener Chain, die meisten Memecoins sind Token auf einer bestehenden Chain wie Solana."},
+  {id:"gr11", tier:"basic", cat:"Grundlagen", term:"Testnet vs Mainnet", q:"Was ist der Unterschied zwischen 'Testnet' und 'Mainnet'?", options:["Testnet ist eine Übungsumgebung ohne echten Wert, Mainnet ist das echte, produktive Netzwerk","Testnet ist nur für Bitcoin, Mainnet nur für Solana","Es gibt keinen Unterschied, nur andere Namen"], correct:0, note:"Auf dem Testnet können Entwickler gefahrlos Dinge ausprobieren, bevor es live geht."},
+  {id:"gr12", tier:"basic", cat:"Grundlagen", term:"Snapshot", q:"Was ist ein 'Snapshot' im Airdrop-Kontext?", options:["Eine Momentaufnahme, welche Wallets zu einem Stichtag welche Token halten","Ein Screenshot vom Chart eines Coins","Ein neuer Code-Release des Projekts"], correct:0, note:"Nur Wallets, die zum Snapshot-Zeitpunkt qualifiziert waren, bekommen später den Airdrop."},
+  {id:"gr13", tier:"basic", cat:"Grundlagen", term:"Whitelist", q:"Was bedeutet 'Whitelist' bei einem Coin-Launch?", options:["Eine vorab freigeschaltete Liste von Wallets, die bevorzugt oder früher kaufen dürfen","Eine Liste von Coins, die verboten sind","Eine Liste aller aktuellen Halter eines Tokens"], correct:0, note:"Oft Belohnung für frühe Community-Mitglieder — oder Ursache für Streit, wenn sie unfair verteilt wird."},
+  {id:"gr14", tier:"basic", cat:"Grundlagen", term:"KYC", q:"Wofür steht KYC bei Börsen?", options:["Know Your Customer — Identitätsprüfung der Nutzer","Keep Your Coins — ein Sicherheitshinweis","Key Yield Contract — ein Vertragstyp"], correct:0, note:"Pflicht bei den meisten zentralen Börsen (CEX), um Geldwäsche vorzubeugen."},
+  {id:"gr15", tier:"basic", cat:"Grundlagen", term:"Order Book", q:"Was ist ein 'Order Book'?", options:["Eine Liste aller offenen Kauf- und Verkaufsaufträge zu einem Preis","Ein Tagebuch, in dem man eigene Trades notiert","Eine Liste aller Wallets, die einen Coin halten"], correct:0, note:"Typisch für klassische Börsen — DEX auf Basis von Liquidity Pools funktionieren meist anders."},
+  {id:"gr16", tier:"basic", cat:"Grundlagen", term:"Market Order", q:"Was passiert bei einer 'Market Order'?", options:["Man kauft/verkauft sofort zum aktuell besten verfügbaren Preis","Man legt einen Wunschpreis fest und wartet, bis er erreicht wird","Man storniert automatisch alle offenen Trades"], correct:0, note:"Schnell, aber ohne Preisgarantie — bei geringer Liquidität kann die Slippage hier deutlich ausschlagen."},
+  {id:"gr17", tier:"basic", cat:"Grundlagen", term:"Limit Order", q:"Was ist eine 'Limit Order'?", options:["Ein Auftrag, der erst ausgeführt wird, wenn ein selbst festgelegter Preis erreicht ist","Eine Order, die man nicht mehr stornieren kann","Die maximale Anzahl an Trades pro Tag"], correct:0, note:"Gibt Kontrolle über den Preis, aber keine Garantie, dass die Order überhaupt ausgeführt wird."},
+  {id:"gr18", tier:"basic", cat:"Grundlagen", term:"Spread", q:"Was beschreibt der 'Spread'?", options:["Die Differenz zwischen dem besten Kauf- und dem besten Verkaufspreis","Die Anzahl der Halter eines Coins","Die Gebühr, die eine Börse pro Trade verlangt"], correct:0, note:"Ein enger Spread deutet auf hohe Liquidität hin, ein weiter Spread auf einen dünn gehandelten Markt."},
+  {id:"gr19", tier:"basic", cat:"Grundlagen", term:"Candlestick", q:"Was zeigt eine einzelne Kerze (Candlestick) in einem Chart?", options:["Eröffnungs-, Höchst-, Tiefst- und Schlusskurs für einen Zeitraum","Nur den aktuellen Preis in diesem Moment","Die Anzahl der Trader, die aktiv sind"], correct:0, note:"Grün/rot zeigt meist, ob der Kurs im Zeitraum gestiegen oder gefallen ist."},
+  {id:"gr20", tier:"basic", cat:"Grundlagen", term:"Grüne vs. rote Kerze", q:"Was bedeutet eine grüne Kerze typischerweise?", options:["Der Kurs ist in diesem Zeitabschnitt gestiegen (Schlusskurs über Eröffnungskurs)","Der Coin wurde neu gelistet","Es gab in diesem Zeitraum keinen Handel"], correct:0, note:"Rot ist entsprechend das Gegenteil — der Kurs ist im Zeitabschnitt gefallen."},
+  {id:"gr21", tier:"basic", cat:"Grundlagen", term:"Bull Market", q:"Was ist ein 'Bull Market'?", options:["Eine Marktphase mit anhaltend steigenden Kursen und optimistischer Stimmung","Eine Marktphase, in der nur noch Bitcoin gehandelt wird","Ein Markt, der komplett stillsteht"], correct:0, note:"Das Gegenteil ist der Bear Market — fallende Kurse, pessimistische Stimmung."},
+  {id:"gr22", tier:"basic", cat:"Grundlagen", term:"Bear Market", q:"Was kennzeichnet einen 'Bear Market'?", options:["Anhaltend fallende Kurse und pessimistische Stimmung","Ein Markt nur für institutionelle Investoren","Ein Markt, in dem nur Stablecoins gehandelt werden"], correct:0, note:"Viele Memecoins verlieren in Bear Markets überproportional stark an Wert."},
+  {id:"gr23", tier:"basic", cat:"Grundlagen", term:"Korrektur", q:"Was ist eine 'Korrektur' im Chart-Kontext?", options:["Ein spürbarer, aber meist vorübergehender Rückgang innerhalb eines größeren Trends","Ein permanenter Trendwechsel von Aufwärts- zu Abwärtstrend","Eine Fehlerkorrektur im Smart-Contract-Code"], correct:0, note:"Nicht jeder Rücksetzer ist gleich das Ende eines Trends — Korrekturen gehören zu jedem Markt dazu."},
+  {id:"gr24", tier:"basic", cat:"Grundlagen", term:"Buy the Dip", q:"Was ist mit 'Buy the Dip' gemeint?", options:["Bei einem kurzfristigen Kursrückgang gezielt nachkaufen","Einen Coin sofort nach dem ATH verkaufen","Nur bei neuen Coin-Launches kaufen"], correct:0, note:"Eine beliebte, aber riskante Strategie — ein Dip kann auch der Anfang eines längeren Abwärtstrends sein."},
+  {id:"gr25", tier:"basic", cat:"Grundlagen", term:"Portfolio", q:"Was ist ein Krypto-'Portfolio'?", options:["Die Gesamtheit aller Coins/Token, die man aktuell hält","Eine Liste von Coins, die man in Zukunft kaufen will","Der Chat-Verlauf mit einer Trading-Community"], correct:0, note:"Ein Blick aufs Portfolio zeigt, wie das eigene Kapital über verschiedene Coins verteilt ist."},
+  {id:"gr26", tier:"basic", cat:"Grundlagen", term:"Diversifikation", q:"Was bedeutet 'Diversifikation' beim Investieren?", options:["Das Kapital auf mehrere Assets statt nur eines zu verteilen, um Risiko zu streuen","Alles Kapital in einen einzigen aussichtsreichen Coin zu stecken","Nur noch mit geliehenem Geld zu handeln"], correct:0, note:"Reduziert das Risiko eines Totalverlusts, wenn ausgerechnet ein einzelner Coin scheitert."},
+  {id:"gr27", tier:"basic", cat:"Grundlagen", term:"Stablecoin", q:"Was ist ein 'Stablecoin'?", options:["Ein Token, dessen Wert an eine stabile Referenz wie den US-Dollar gekoppelt ist","Ein Coin, der garantiert nur steigen kann","Ein Coin, der nicht gehandelt werden darf"], correct:0, note:"Beispiele sind USDC oder USDT — beliebt, um Gewinne zu sichern, ohne komplett in Fiat zu wechseln."},
+  {id:"gr28", tier:"basic", cat:"Grundlagen", term:"Fiat", q:"Was bezeichnet der Begriff 'Fiat' in der Krypto-Welt?", options:["Staatlich ausgegebenes, klassisches Geld wie Euro oder US-Dollar","Eine besonders volatile Kryptowährung","Ein neues Token-Standard-Format"], correct:0, note:"Der Begriff grenzt klassisches Geld bewusst von Kryptowährungen ab."},
+  {id:"gr29", tier:"basic", cat:"Grundlagen", term:"On-Ramp", q:"Was ist ein 'On-Ramp'?", options:["Ein Weg, Fiat-Geld in Kryptowährung umzutauschen","Ein Weg, Kryptowährung in Fiat-Geld umzutauschen","Eine besonders schnelle Blockchain"], correct:0, note:"Klassisches Beispiel: Geld per Überweisung oder Kreditkarte auf eine Börse einzahlen und in Krypto tauschen."},
+  {id:"gr30", tier:"basic", cat:"Grundlagen", term:"Off-Ramp", q:"Was ist ein 'Off-Ramp'?", options:["Ein Weg, Kryptowährung zurück in Fiat-Geld umzutauschen","Ein Weg, um Wallets zu verbinden","Eine Methode, um Token zu verbrennen"], correct:0, note:"Das Gegenstück zum On-Ramp — z.B. Krypto verkaufen und aufs Bankkonto auszahlen lassen."},
+  {id:"gr31", tier:"basic", cat:"Grundlagen", term:"Bridge", q:"Was macht eine 'Bridge' (Cross-Chain-Brücke)?", options:["Sie überträgt Werte/Token zwischen zwei unterschiedlichen Blockchains","Sie verbindet eine Wallet mit einer Website","Sie erstellt automatisch neue Wallets"], correct:0, note:"Blockchains sprechen normalerweise nicht direkt miteinander — Bridges schaffen die Verbindung, gelten aber als Sicherheitsrisiko."},
+  {id:"gr32", tier:"basic", cat:"Grundlagen", term:"Layer 1 vs Layer 2", q:"Was ist der Unterschied zwischen 'Layer 1' und 'Layer 2'?", options:["Layer 1 ist die Basis-Blockchain selbst, Layer 2 baut zusätzlich darauf auf, oft für mehr Geschwindigkeit","Layer 1 ist nur für NFTs, Layer 2 nur für Token","Es gibt keinen technischen Unterschied"], correct:0, note:"Solana und Bitcoin sind Layer 1 — Layer 2 nutzt die Sicherheit einer Layer-1-Chain, entlastet sie aber."},
+  {id:"gr33", tier:"basic", cat:"Grundlagen", term:"Node", q:"Was ist ein 'Node' in einem Blockchain-Netzwerk?", options:["Ein Rechner, der eine Kopie der Blockchain hält und am Netzwerk teilnimmt","Ein einzelner Trade in der Order-Historie","Ein anderer Name für eine Wallet-Adresse"], correct:0, note:"Viele verteilte Nodes sorgen zusammen dafür, dass keine einzelne Partei das Netzwerk kontrolliert."},
+  {id:"gr34", tier:"basic", cat:"Grundlagen", term:"Validator", q:"Was macht ein 'Validator' grundlegend?", options:["Er prüft und bestätigt Transaktionen, damit sie in einen neuen Block kommen","Er entscheidet allein, welcher Coin gelistet wird","Er verwaltet die Community-Discord-Server"], correct:0, note:"Bei Solana sichern Validatoren das Netzwerk ab, indem sie SOL staken und Blöcke produzieren."},
+  {id:"gr35", tier:"basic", cat:"Grundlagen", term:"Proof of Stake", q:"Wie funktioniert 'Proof of Stake' im Grundprinzip?", options:["Wer Coins als Sicherheit hinterlegt (staked), darf am Bestätigen von Transaktionen teilnehmen","Wer die meiste Rechenleistung hat, bestätigt Transaktionen","Wer zuerst eine Wallet erstellt hat, hat automatisch mehr Rechte"], correct:0, note:"Solana und Ethereum (seit 2022) nutzen Proof of Stake statt des energieintensiveren Proof of Work."},
+  {id:"gr36", tier:"basic", cat:"Grundlagen", term:"Proof of Work", q:"Wie funktioniert 'Proof of Work' im Grundprinzip?", options:["Rechner lösen aufwendige Rechenaufgaben, um Transaktionen bestätigen zu dürfen","Nutzer stimmen per Community-Vote über jede Transaktion ab","Nur registrierte Firmen dürfen Transaktionen bestätigen"], correct:0, note:"Bitcoin nutzt bis heute Proof of Work — bekannt für hohen Energieverbrauch (Mining)."},
+  {id:"gr37", tier:"basic", cat:"Grundlagen", term:"Halving", q:"Was passiert bei einem Bitcoin-'Halving'?", options:["Die Belohnung für neu geschürfte Blöcke wird etwa alle vier Jahre halbiert","Der Bitcoin-Kurs wird künstlich halbiert","Die Anzahl der Wallets weltweit halbiert sich"], correct:0, note:"Reduziert die Neuausgabe von Bitcoin und wird oft als langfristig kursrelevantes Ereignis diskutiert."},
+  {id:"gr38", tier:"basic", cat:"Grundlagen", term:"Utility Token vs Meme Token", q:"Was unterscheidet einen 'Utility Token' von einem reinen Memecoin?", options:["Ein Utility Token hat eine konkrete Funktion im Projekt, ein Memecoin lebt meist primär von Community und Hype","Beide sind technisch und rechtlich exakt identisch","Ein Utility Token kann nie an Wert verlieren"], correct:0, note:"Memecoins können trotzdem enorm im Wert steigen — nur eben meist ohne zugrunde liegende 'Nutzfunktion'."},
+  {id:"gr39", tier:"basic", cat:"Grundlagen", term:"Tokenomics", q:"Was umfasst der Begriff 'Tokenomics'?", options:["Alle wirtschaftlichen Eigenschaften eines Tokens — Angebot, Verteilung, Anreize","Nur den aktuellen Preis eines Tokens","Ausschließlich die Marketing-Strategie eines Projekts"], correct:0, note:"Gute Tokenomics-Analyse schaut z.B. auf Supply, Verteilung, Vesting und Anreizstrukturen."},
+  {id:"gr40", tier:"basic", cat:"Grundlagen", term:"Max Supply", q:"Was bedeutet 'Max Supply' bzw. 'Supply Cap'?", options:["Die absolute Obergrenze, wie viele Token jemals existieren können","Die Anzahl der Token, die heute gehandelt wurden","Die Mindestmenge, die man kaufen muss"], correct:0, note:"Manche Coins wie Bitcoin haben eine feste Obergrenze, andere haben unbegrenzte oder inflationäre Supply."},
+  {id:"gr41", tier:"basic", cat:"Grundlagen", term:"Inflationär vs deflationär", q:"Was bedeutet es, wenn ein Token 'deflationär' angelegt ist?", options:["Die im Umlauf befindliche Menge nimmt über die Zeit tendenziell ab, z.B. durch Burns","Die Menge steigt jedes Jahr garantiert an","Der Preis kann per Definition nie fallen"], correct:0, note:"Das Gegenteil ist inflationär — die Supply wächst kontinuierlich, z.B. durch laufende Neu-Emission."},
+  {id:"gr42", tier:"basic", cat:"Grundlagen", term:"NFT", q:"Was ist ein NFT (Non-Fungible Token)?", options:["Ein einzigartiges, nicht austauschbares digitales Token, oft für Kunst oder Sammelobjekte genutzt","Ein Synonym für Memecoin","Eine Kryptowährung, die nur institutionelle Anleger kaufen dürfen"], correct:0, note:"Im Gegensatz zu einem Memecoin ist jedes NFT einzigartig und nicht 1:1 gegen ein anderes tauschbar."},
+  {id:"gr43", tier:"basic", cat:"Grundlagen", term:"DAO", q:"Wofür steht DAO?", options:["Decentralized Autonomous Organization — eine Organisation, die über Token-Stimmrechte statt zentraler Führung entscheidet","Digital Asset Order — eine Art von Börsenauftrag","Direct Airdrop Offer — eine spezielle Airdrop-Form"], correct:0, note:"Entscheidungen laufen über Abstimmungen der Token-Halter statt über einen klassischen Vorstand."},
+  {id:"gr44", tier:"basic", cat:"Grundlagen", term:"Web3", q:"Was meint man umgangssprachlich mit 'Web3'?", options:["Eine neue Generation des Internets, die stärker auf Blockchain, Tokens und Dezentralisierung setzt","Die dritte Version von Bitcoin", "Ein neuer Webbrowser speziell für Krypto"], correct:0, note:"Ein bewusst vages Sammelwort für alles rund um Blockchain-basierte Apps und Dienste."},
+  {id:"gr45", tier:"basic", cat:"Grundlagen", term:"Degen", q:"Wofür steht 'Degen' in der Trading-Community?", options:["Kurzform von 'Degenerate' — jemand, der sehr risikofreudig und impulsiv handelt","Ein offizieller Titel für erfahrene Analysten","Ein technischer Begriff für einen Bug im Smart Contract"], correct:0, note:"Wird oft selbstironisch benutzt, meint aber echtes, sehr riskantes Verhalten wie das Apen in neue Coins."},
+  {id:"gr46", tier:"basic", cat:"Grundlagen", term:"Shill", q:"Was bedeutet es, einen Coin zu 'shillen'?", options:["Ihn aktiv (oft übertrieben) zu bewerben, häufig mit Eigeninteresse","Ihn technisch zu analysieren, ohne Meinung dazu","Ihn offiziell bei einer Börse zu listen"], correct:0, note:"Shilling kann ehrlicher Enthusiasmus sein — oder bezahlte, versteckte Werbung. Deshalb: DYOR."},
+  {id:"gr47", tier:"basic", cat:"Grundlagen", term:"Copy Trading", q:"Was bedeutet 'Copy Trading' im Grundprinzip?", options:["Die Trades einer anderen, meist erfolgreichen Wallet oder eines Traders nachahmen","Denselben Coin doppelt kaufen","Einen Chart eins zu eins kopieren, um ihn zu analysieren"], correct:0, note:"Wird oft automatisiert über Wallet-Tracker-Tools gemacht — birgt aber eigene Risiken, wenn man blind folgt."},
+  {id:"gr48", tier:"basic", cat:"Grundlagen", term:"Watchlist", q:"Wofür nutzt man eine 'Watchlist'?", options:["Um interessante Coins zu beobachten, ohne sie sofort zu kaufen","Um bereits verkaufte Coins zu dokumentieren","Um verbotene Coins aufzulisten"], correct:0, note:"Praktisch, um mehrere Kandidaten im Blick zu behalten, bevor man sich für einen Einstieg entscheidet."},
+  {id:"gr49", tier:"basic", cat:"Grundlagen", term:"Cross-Chain", q:"Was bedeutet 'Cross-Chain'?", options:["Etwas funktioniert oder bewegt sich zwischen mehreren unterschiedlichen Blockchains","Ein Coin wird auf zwei Wallets gleichzeitig gehalten","Ein Trade wird zweimal ausgeführt"], correct:0, note:"Cross-Chain-Funktionen sind praktisch, bringen aber zusätzliche technische Angriffsfläche mit sich."},
+  {id:"gr50", tier:"basic", cat:"Grundlagen", term:"Genehmigung/Approval", q:"Was passiert, wenn man einer App eine Token-'Genehmigung' (Approval) erteilt?", options:["Man erlaubt der App, im festgelegten Rahmen selbstständig über die eigenen Token zu verfügen","Man bestätigt nur, dass man volljährig ist","Man erstellt automatisch eine neue Wallet"], correct:0, note:"Praktisch für dApps, aber ein beliebtes Einfallstor für Scams — nicht mehr benötigte Approvals sollte man widerrufen."},
+
+  {id:"sw1", tier:"basic", cat:"Solana & Wallets", term:"Solana", q:"Was zeichnet Solana als Blockchain grundlegend aus?", options:["Sehr hohe Geschwindigkeit und sehr niedrige Transaktionsgebühren","Es ist die älteste existierende Blockchain","Sie kann ausschließlich NFTs verarbeiten"], correct:0, note:"Genau diese Kombination macht Solana zum bevorzugten Netzwerk für Memecoin-Launches."},
+  {id:"sw2", tier:"basic", cat:"Solana & Wallets", term:"SOL", q:"Was ist 'SOL'?", options:["Das native Token von Solana, u.a. für Gebühren verwendet","Ein anderer Name für einen Stablecoin","Ein Solana-spezifisches NFT-Format"], correct:0, note:"Jede Transaktion auf Solana kostet eine kleine Menge SOL als Gebühr."},
+  {id:"sw3", tier:"basic", cat:"Solana & Wallets", term:"Warum Solana für Memecoins", q:"Warum starten so viele Memecoins ausgerechnet auf Solana?", options:["Weil Launch und Handel dort extrem günstig und schnell sind","Weil Solana gesetzlich als einzige Chain für Memecoins zugelassen ist","Weil auf Solana keine Wallet nötig ist"], correct:0, note:"Ein Coin-Launch kostet auf Solana oft nur Cent-Beträge — ein großer Unterschied zu vielen anderen Chains."},
+  {id:"sw4", tier:"basic", cat:"Solana & Wallets", term:"Phantom", q:"Was ist 'Phantom'?", options:["Eine der bekanntesten Wallet-Apps für Solana","Eine Solana-eigene Kryptobörse","Ein Solana-Sicherheits-Audit-Unternehmen"], correct:0, note:"Läuft als Browser-Erweiterung und App — eine der meistgenutzten Solana-Wallets überhaupt."},
+  {id:"sw5", tier:"basic", cat:"Solana & Wallets", term:"Solflare", q:"Was ist 'Solflare'?", options:["Eine weitere verbreitete Wallet-App speziell für Solana","Ein Solana-Launchpad für neue Coins","Ein Analyse-Tool für Wale-Bewegungen"], correct:0, note:"Neben Phantom eine der beliebtesten Wallet-Optionen im Solana-Ökosystem."},
+  {id:"sw6", tier:"basic", cat:"Solana & Wallets", term:"Lamports", q:"Was sind 'Lamports'?", options:["Die kleinste Einheit von SOL, vergleichbar mit Satoshis bei Bitcoin","Eine Gebühr, die nur beim Wallet-Erstellen anfällt","Ein anderer Name für Solana-Validatoren"], correct:0, note:"1 SOL entspricht einer Milliarde Lamports — benannt nach dem Informatiker Leslie Lamport."},
+  {id:"sw7", tier:"basic", cat:"Solana & Wallets", term:"Transaktionsgebühr Solana", q:"Wie hoch ist eine typische Solana-Transaktionsgebühr im Vergleich zu vielen anderen Chains?", options:["Meist nur ein winziger Bruchteil eines US-Cents","Meist mehrere US-Dollar pro Transaktion","Immer exakt 1 SOL"], correct:0, note:"Genau diese niedrigen Kosten ermöglichen häufiges Traden und günstige Coin-Launches."},
+  {id:"sw8", tier:"basic", cat:"Solana & Wallets", term:"Associated Token Account", q:"Wofür braucht eine Solana-Wallet ein 'Associated Token Account' (ATA)?", options:["Um einen bestimmten Token überhaupt halten und empfangen zu können","Um sich bei Discord anzumelden","Um Transaktionsgebühren komplett zu umgehen"], correct:0, note:"Für jeden neuen Token-Typ wird technisch ein eigenes Unterkonto innerhalb der Wallet angelegt."},
+  {id:"sw9", tier:"basic", cat:"Solana & Wallets", term:"Rent-Exempt-Minimum", q:"Was bedeutet das 'Rent-Exempt-Minimum' bei einem Solana-Konto?", options:["Ein Mindestbestand an SOL, der ein Konto dauerhaft auf der Blockchain hält, ohne gelöscht zu werden","Eine monatliche Miete, die man für die Wallet-App zahlt","Die Mindestmenge, die man pro Trade kaufen muss"], correct:0, note:"Unterschreitet ein Konto dieses Minimum nicht, bleibt es dauerhaft gespeichert — daher der Name."},
+  {id:"sw10", tier:"basic", cat:"Solana & Wallets", term:"RPC-Node", q:"Was ist ein 'RPC-Node' grob gesagt?", options:["Ein Zugangspunkt, über den Wallets und Apps mit der Blockchain kommunizieren","Ein Node, der ausschließlich Airdrops verteilt","Ein Backup-Server für gelöschte Wallets"], correct:0, note:"Ohne RPC-Verbindung kann eine Wallet-App keine aktuellen Daten von der Blockchain abrufen oder senden."},
+  {id:"sw11", tier:"basic", cat:"Solana & Wallets", term:"Solscan", q:"Wofür nutzt man einen Blockchain-Explorer wie 'Solscan'?", options:["Um Transaktionen, Wallets und Token auf Solana öffentlich einzusehen","Um Coins direkt zu kaufen und zu verkaufen","Um eine neue Wallet mit Seed Phrase zu erzeugen"], correct:0, note:"Jede Transaktion auf Solana lässt sich dort nachvollziehen — die Blockchain ist öffentlich einsehbar."},
+  {id:"sw12", tier:"basic", cat:"Solana & Wallets", term:"Wallet-Adressformat", q:"Wie sehen Solana-Wallet-Adressen typischerweise aus?", options:["Eine lange Zeichenkette in Base58-Kodierung, ohne festes '0x'-Präfix","Immer genau 10 Ziffern lang","Identisch zum Ethereum-Format mit '0x' am Anfang"], correct:0, note:"Ethereum-Adressen beginnen mit '0x', Solana-Adressen sehen dagegen wie eine zufällige Zeichenkette aus."},
+  {id:"sw13", tier:"basic", cat:"Solana & Wallets", term:"Connect Wallet", q:"Was passiert technisch beim Klick auf 'Connect Wallet' auf einer dApp?", options:["Die Wallet-App gibt der Website Lesezugriff auf die öffentliche Adresse, um z.B. den Kontostand zu zeigen","Man überträgt automatisch alle Seed Phrases an die Website","Man erstellt eine neue Wallet extra für diese Website"], correct:0, note:"Verbinden allein sendet noch keine Coins — dafür ist immer eine separate, aktive Bestätigung nötig."},
+  {id:"sw14", tier:"basic", cat:"Solana & Wallets", term:"Transaktion signieren", q:"Warum muss man jede Solana-Transaktion in der Wallet aktiv 'signieren'?", options:["Um kryptografisch zu beweisen, dass wirklich der Besitzer der Wallet die Aktion freigibt","Weil es sonst zu hohe Gebühren gäbe","Weil die Transaktion sonst öffentlich sichtbar wäre"], correct:0, note:"Ohne Signatur mit dem Private Key kann niemand Transaktionen im Namen der Wallet auslösen."},
+  {id:"sw15", tier:"basic", cat:"Solana & Wallets", term:"Jupiter", q:"Was ist 'Jupiter' im Solana-Ökosystem?", options:["Ein DEX-Aggregator, der über mehrere Handelsplätze hinweg die beste Route findet","Eine Solana-eigene Kreditkarte","Ein Tool zum Erstellen von NFT-Kollektionen"], correct:0, note:"Statt selbst die beste DEX zu suchen, übernimmt Jupiter das Routing für den bestmöglichen Preis automatisch."},
+  {id:"sw16", tier:"basic", cat:"Solana & Wallets", term:"Raydium", q:"Was ist 'Raydium'?", options:["Eine der bekanntesten dezentralen Börsen (DEX) auf Solana","Eine zentrale Börse mit KYC-Pflicht","Ein Solana-Sicherheits-Score-Anbieter"], correct:0, note:"Viele Memecoins wechseln nach der Startphase auf pump.fun zu einem echten Liquidity Pool auf Raydium."},
+  {id:"sw17", tier:"basic", cat:"Solana & Wallets", term:"Hardware Wallet", q:"Was ist der Vorteil einer Hardware-Wallet wie Ledger im Zusammenspiel mit Solana?", options:["Der Private Key verlässt niemals das physische Gerät, auch nicht beim Signieren", "Sie macht Transaktionsgebühren komplett kostenlos","Sie ist ausschließlich für Solana nutzbar"], correct:0, note:"Selbst wenn der Computer kompromittiert ist, bleibt der Schlüssel auf dem Hardware-Gerät geschützt."},
+  {id:"sw18", tier:"basic", cat:"Solana & Wallets", term:"Mehrere Wallets", q:"Warum nutzen viele erfahrene Trader mehrere getrennte Wallets?", options:["Um Risiko zu isolieren — z.B. eine Wallet nur zum Testen neuer, riskanter Coins","Weil eine einzelne Wallet nur einen Coin gleichzeitig halten kann","Weil jede Wallet nur eine begrenzte Zeit gültig ist"], correct:0, note:"So bleibt der Hauptbestand geschützt, selbst wenn eine Trading-Wallet mit einem riskanten Coin Probleme bekommt."},
+  {id:"sw19", tier:"basic", cat:"Solana & Wallets", term:"Seed Phrase Format", q:"Wie viele Wörter hat eine Solana-Wallet-Seed-Phrase in der Regel?", options:["Meist 12 oder 24 Wörter","Immer genau 6 Wörter","Immer genau 100 Wörter"], correct:0, note:"Solana nutzt den weit verbreiteten BIP39-Standard, denselben wie viele andere Blockchains auch."},
+  {id:"sw20", tier:"basic", cat:"Solana & Wallets", term:"Devnet", q:"Wofür wird das Solana-'Devnet' genutzt?", options:["Zum Testen von Apps und Transaktionen ohne echten finanziellen Wert","Als schnellere Alternative zum echten Mainnet für Trading","Als Backup, falls das Mainnet ausfällt"], correct:0, note:"Entwickler können hier gefahrlos experimentieren, bevor etwas auf dem echten Mainnet live geht."},
+  {id:"sw21", tier:"basic", cat:"Solana & Wallets", term:"Slot", q:"Was ist ein 'Slot' im Solana-Netzwerk?", options:["Eine feste, sehr kurze Zeiteinheit, in der ein neuer Block produziert werden kann","Ein reservierter Platz auf einer Whitelist","Ein Speicherort für NFT-Bilder"], correct:0, note:"Solana produziert Blöcke in extrem kurzen Slots — einer der Gründe für die hohe Geschwindigkeit."},
+  {id:"sw22", tier:"basic", cat:"Solana & Wallets", term:"Validator (Solana)", q:"Welche Rolle spielt ein Validator konkret im Solana-Netzwerk?", options:["Er verarbeitet Transaktionen und produziert reihum neue Blöcke","Er entscheidet, welche Coins gelistet werden dürfen","Er verwaltet ausschließlich Kunden-Support-Anfragen"], correct:0, note:"Wie viele Blöcke ein Validator produzieren darf, hängt u.a. von der Menge an gestaktem SOL ab."},
+  {id:"sw23", tier:"basic", cat:"Solana & Wallets", term:"Mint-Adresse vs Symbol", q:"Warum ist die Mint-Adresse eines Tokens wichtiger als sein Ticker-Symbol?", options:["Weil beliebig viele Coins denselben Ticker tragen können, die Mint-Adresse aber eindeutig ist","Weil das Ticker-Symbol geheim gehalten werden muss","Weil die Mint-Adresse den Kurs direkt festlegt"], correct:0, note:"Scammer nutzen gerne bekannte Ticker für gefälschte Coins — nur die exakte Adresse ist eindeutig."},
+  {id:"sw24", tier:"basic", cat:"Solana & Wallets", term:"Airdrop-Phishing", q:"Worauf sollte man achten, bevor man eine Wallet mit einer unbekannten Seite verbindet, um einen Airdrop zu 'claimen'?", options:["Ob die Seite und der Link wirklich vom echten Projekt stammen, nicht von einer Fälschung","Ob man schon genug XP im Quiz gesammelt hat","Ob die Seite auf Deutsch verfügbar ist"], correct:0, note:"Gefälschte Airdrop-Seiten sind eine der häufigsten Betrugsmaschen überhaupt — im Zweifel lieber nicht verbinden."},
+  {id:"sw25", tier:"basic", cat:"Solana & Wallets", term:"Netzwerk-Ausfälle", q:"Wofür war Solana in seiner Geschichte zeitweise bekannt, was sich später deutlich verbesserte?", options:["Gelegentliche Netzwerk-Ausfälle bei extremer Auslastung","Komplett fehlende Wallet-Unterstützung","Ein Verbot von Memecoins durch das Kernteam"], correct:0, note:"In der Frühphase kam es mehrfach zu Ausfällen — die Software-Stabilität hat sich seither deutlich weiterentwickelt."},
+
+  {id:"sw26", tier:"adv", cat:"Solana & Wallets", term:"Compute Units", q:"Was sind 'Compute Units' (CU) bei einer Solana-Transaktion?", options:["Ein Maß für die Rechenlast, die eine Transaktion im Netzwerk verursacht","Die Anzahl der beteiligten Wallets","Eine feste Gebühr pro Token-Typ"], correct:0, note:"Komplexere Transaktionen (z.B. mehrere Programme gleichzeitig) verbrauchen mehr Compute Units."},
+  {id:"sw27", tier:"adv", cat:"Solana & Wallets", term:"Priority Fee", q:"Wie wirkt sich eine höhere 'Priority Fee' auf eine Solana-Transaktion aus?", options:["Sie erhöht die Chance, dass die Transaktion vom Validator bevorzugt in den nächsten Block aufgenommen wird","Sie macht die Transaktion komplett gebührenfrei","Sie storniert automatisch alle anderen offenen Transaktionen"], correct:0, note:"Bei hoher Netzwerklast (z.B. heißen Coin-Launches) kann eine höhere Priority Fee den Unterschied machen."},
+  {id:"sw28", tier:"adv", cat:"Solana & Wallets", term:"Program Derived Address", q:"Was ist eine 'Program Derived Address' (PDA)?", options:["Eine Adresse, die von einem Programm kontrolliert wird und keinen eigenen Private Key besitzt","Die private Wallet-Adresse eines Entwicklers","Eine Adresse, die nur für Airdrops reserviert ist"], correct:0, note:"PDAs werden von Solana-Programmen genutzt, um z.B. Zustände zu speichern, ohne dass ein Mensch den Schlüssel besitzt."},
+  {id:"sw29", tier:"adv", cat:"Solana & Wallets", term:"Solana Program", q:"Was ist ein 'Program' im Solana-Sprachgebrauch?", options:["Das Solana-Äquivalent zu einem Smart Contract auf anderen Chains","Eine Wallet-App zum Herunterladen","Ein Marketing-Plan für einen neuen Coin"], correct:0, note:"Token-Verträge, DEX-Logik und viele weitere Funktionen laufen auf Solana als 'Programs'."},
+  {id:"sw30", tier:"adv", cat:"Solana & Wallets", term:"Token-2022", q:"Was ist das 'Token-2022'-Programm auf Solana?", options:["Ein erweiterter Token-Standard mit Zusatzfunktionen wie eingebauten Transfer-Gebühren","Ein Programm, das nur im Jahr 2022 nutzbar war","Eine neue, komplett eigene Blockchain"], correct:0, note:"Erweitert den klassischen SPL-Token-Standard um zusätzliche, optionale Funktionen für Entwickler."},
+  {id:"sw31", tier:"adv", cat:"Solana & Wallets", term:"Anchor Framework", q:"Wofür wird das 'Anchor Framework' im Solana-Ökosystem genutzt?", options:["Als beliebtes Entwickler-Framework, um Solana-Programme leichter zu schreiben","Als Wallet-App für institutionelle Investoren","Als Analyse-Tool für Wal-Bewegungen"], correct:0, note:"Vereinfacht vielen Entwicklern das Schreiben und Testen von Solana-Smart-Contracts erheblich."},
+  {id:"sw32", tier:"adv", cat:"Solana & Wallets", term:"Address Lookup Table", q:"Wofür dient eine 'Address Lookup Table' (ALT) bei Solana-Transaktionen?", options:["Sie erlaubt es, in einer einzigen Transaktion effizienter auf sehr viele Adressen zu verweisen","Sie speichert die Seed Phrase verschlüsselt","Sie listet alle gesperrten Wallets weltweit"], correct:0, note:"Wichtig für komplexe Transaktionen (z.B. bei DEX-Routing), die sonst an Größenlimits stoßen würden."},
+  {id:"sw33", tier:"adv", cat:"Solana & Wallets", term:"Wrapped SOL", q:"Was ist 'Wrapped SOL' (wSOL)?", options:["Natives SOL, das in ein SPL-Token-Format verpackt wurde, damit Programme es wie jeden anderen Token behandeln können","Eine besonders sichere, doppelt verschlüsselte Wallet","Ein zweiter, alternativer Name für Solana selbst"], correct:0, note:"Viele DEX-Programme rechnen intern nur mit SPL-Token — dafür muss natives SOL erst 'gewrapped' werden."},
+  {id:"sw34", tier:"adv", cat:"Solana & Wallets", term:"ATA schließen", q:"Was passiert, wenn man ein leeres Associated Token Account schließt?", options:["Das für die Kontoerstellung hinterlegte SOL (Rent) wird an die Wallet zurückerstattet","Der zugehörige Token wird dauerhaft verbrannt","Die gesamte Wallet wird gelöscht"], correct:0, note:"Ein kleiner, aber bei vielen alten leeren Token-Konten durchaus spürbarer Weg, etwas SOL zurückzuholen."},
+  {id:"sw35", tier:"adv", cat:"Solana & Wallets", term:"Firedancer", q:"Was ist 'Firedancer' im Solana-Kontext?", options:["Ein unabhängig entwickelter, zusätzlicher Validator-Client zur Steigerung von Geschwindigkeit und Stabilität","Ein neues Wallet-Design für mobile Geräte","Ein Marketing-Event für neue Memecoins"], correct:0, note:"Ziel ist ein robusteres Netzwerk mit mehreren unabhängigen Client-Implementierungen statt nur einer."},
+  {id:"sw36", tier:"adv", cat:"Solana & Wallets", term:"Stake-Weighted QoS", q:"Was beschreibt 'Stake-Weighted Quality of Service' bei Solana grob?", options:["Nodes mit mehr gestaktem SOL bekommen bevorzugten Zugriff auf Netzwerk-Ressourcen wie RPC-Kapazität","Nutzer mit mehr XP im Quiz werden bevorzugt","Alle Transaktionen werden komplett gleich behandelt, unabhängig vom Stake"], correct:0, note:"Soll verhindern, dass das Netzwerk bei hoher Last komplett von einzelnen Akteuren überlastet wird."},
+  {id:"sw37", tier:"adv", cat:"Solana & Wallets", term:"Nonce Account", q:"Wofür wird ein 'Nonce Account' auf Solana genutzt?", options:["Um Transaktionen offline vorzubereiten und später gültig einzureichen, ohne an ein kurzes Zeitfenster gebunden zu sein","Um doppelte Airdrops zu verhindern","Um automatisch den günstigsten DEX-Preis zu finden"], correct:0, note:"Normale Solana-Transaktionen laufen nach kurzer Zeit ab — ein Nonce Account umgeht diese Einschränkung."},
+  {id:"sw38", tier:"adv", cat:"Solana & Wallets", term:"Leader Schedule", q:"Was ist der 'Leader Schedule' bei Solana?", options:["Der im Voraus festgelegte Plan, welcher Validator zu welchem Zeitpunkt Blöcke produzieren darf","Eine Liste der aktivsten Community-Mitglieder","Der Zeitplan für neue Coin-Launches auf pump.fun"], correct:0, note:"Da bekannt ist, wer als Nächstes produziert, können Transaktionen gezielter dorthin geroutet werden."},
+  {id:"sw39", tier:"adv", cat:"Solana & Wallets", term:"Squads", q:"Wofür wird ein Tool wie 'Squads' im Solana-Ökosystem typischerweise genutzt?", options:["Für Multisig-Wallets, bei denen mehrere Personen eine Transaktion freigeben müssen","Für automatisiertes Sniping bei Coin-Launches","Für die Erstellung von Meme-Bildern"], correct:0, note:"Beliebt bei Team- und Treasury-Wallets, damit nicht eine einzelne Person allein über die Mittel verfügt."},
+  {id:"sw40", tier:"adv", cat:"Solana & Wallets", term:"RPC-Infrastruktur-Anbieter", q:"Wofür braucht man spezialisierte RPC-Anbieter wie Helius oder Triton statt einfach ein öffentliches, kostenloses RPC zu nutzen?", options:["Für höhere Zuverlässigkeit, Geschwindigkeit und höhere Anfrage-Limits, besonders für Bots und Trading-Tools","Weil öffentliche RPCs grundsätzlich illegal sind","Weil sie die einzige Möglichkeit sind, überhaupt eine Wallet zu erstellen"], correct:0, note:"Öffentliche RPCs sind für gelegentliche Nutzung meist ausreichend, stoßen bei intensiver/automatisierter Nutzung aber an Grenzen."},
+
+  {id:"tr1", tier:"adv", cat:"Trading", term:"Take Profit", q:"Was ist ein 'Take Profit'?", options:["Ein im Voraus festgelegter Punkt, an dem man Gewinne realisiert und verkauft","Ein Bonus, den Börsen für aktive Trader zahlen","Ein Warnsignal, dass ein Rug Pull bevorsteht"], correct:0, note:"Diszipliniertes Take-Profit-Verhalten verhindert, dass man Gewinne aus Gier komplett wieder abgibt."},
+  {id:"tr2", tier:"adv", cat:"Trading", term:"Stop Loss", q:"Wofür dient ein 'Stop Loss'?", options:["Um Verluste automatisch zu begrenzen, indem bei einem festgelegten Kurs verkauft wird","Um garantiert zum Höchstpreis zu verkaufen","Um einen Coin dauerhaft zu sperren"], correct:0, note:"Schützt vor unkontrolliert wachsenden Verlusten — bei extrem volatilen Memecoins aber nicht immer exakt ausführbar."},
+  {id:"tr3", tier:"adv", cat:"Trading", term:"Risk-Reward-Verhältnis", q:"Was beschreibt das 'Risk-Reward-Verhältnis' eines Trades?", options:["Wie viel potenzieller Gewinn einem möglichen Verlust gegenübersteht","Wie viele Follower ein Coin-Projekt auf X hat","Wie hoch die Gas Fee einer Transaktion ist"], correct:0, note:"Ein Trade mit hohem potenziellem Gewinn bei begrenztem Risiko gilt als attraktiver, selbst bei geringer Trefferquote."},
+  {id:"tr4", tier:"adv", cat:"Trading", term:"Positionsgröße", q:"Warum ist die 'Positionsgröße' bei riskanten Memecoin-Trades so wichtig?", options:["Weil sie direkt bestimmt, wie stark ein einzelner Fehltrade das Gesamtportfolio trifft","Weil sie den Ticker-Namen des Coins festlegt","Weil sie die Anzahl der Follower eines Projekts beeinflusst"], correct:0, note:"Viele erfahrene Trader setzen bei besonders riskanten Coins bewusst nur einen kleinen Teil des Kapitals ein."},
+  {id:"tr5", tier:"adv", cat:"Trading", term:"Entry Point", q:"Was ist ein 'Entry Point' beim Trading?", options:["Der Kurs bzw. Zeitpunkt, an dem man eine Position eröffnet (kauft)","Der Zeitpunkt, an dem ein Coin gelistet wird","Der Punkt, an dem ein Rug Pull erkannt wurde"], correct:0, note:"Ein guter Entry Point verbessert das Risk-Reward-Verhältnis eines gesamten Trades erheblich."},
+  {id:"tr6", tier:"adv", cat:"Trading", term:"Exit-Strategie", q:"Wofür braucht man vor einem Trade eine 'Exit-Strategie'?", options:["Um schon im Voraus festzulegen, unter welchen Bedingungen man Gewinne mitnimmt oder aussteigt","Um den Ticker-Namen eines Coins zu ändern","Um eine Wallet zu löschen"], correct:0, note:"Ohne Plan entscheiden viele Trader im Affekt — meist zum falschen Zeitpunkt."},
+  {id:"tr7", tier:"adv", cat:"Trading", term:"Averaging Down", q:"Was bedeutet 'Averaging Down'?", options:["Bei fallendem Kurs nachkaufen, um den durchschnittlichen Einstiegspreis zu senken","Bei steigendem Kurs sofort komplett verkaufen","Eine Order automatisch stornieren"], correct:0, note:"Kann sinnvoll sein, ist bei einem echten Rug Pull oder Bag-Holder-Szenario aber hochriskant."},
+  {id:"tr8", tier:"adv", cat:"Trading", term:"Averaging Up", q:"Was ist 'Averaging Up'?", options:["Bei bereits steigendem Kurs schrittweise weiter nachkaufen, weil sich die These bestätigt","Immer nur am absoluten Tiefpunkt einmalig kaufen","Eine Position komplett ohne Stop Loss halten"], correct:0, note:"Erhöht die Position in einen bestätigten Trend hinein — bei einer Trendwende steigt aber auch das Risiko."},
+  {id:"tr9", tier:"adv", cat:"Trading", term:"Scalping", q:"Was ist 'Scalping' als Trading-Stil?", options:["Sehr kurzfristiges Trading mit vielen kleinen Trades für kleine, schnelle Gewinne","Ein Coin für mehrere Jahre ohne jeden Verkauf halten","Ausschließlich auf Airdrops zu warten"], correct:0, note:"Erfordert viel Zeit, Disziplin und oft niedrige Gebühren — bei Memecoins durch die hohe Volatilität besonders riskant."},
+  {id:"tr10", tier:"adv", cat:"Trading", term:"Swing Trading", q:"Was kennzeichnet 'Swing Trading'?", options:["Positionen werden über mehrere Tage bis Wochen gehalten, um größere Kursbewegungen mitzunehmen","Alle Positionen werden noch am selben Tag wieder geschlossen","Es wird ausschließlich mit Stablecoins gehandelt"], correct:0, note:"Ein Mittelweg zwischen sehr kurzfristigem Scalping und langfristigem Halten."},
+  {id:"tr11", tier:"adv", cat:"Trading", term:"Day Trading", q:"Was ist 'Day Trading'?", options:["Positionen werden innerhalb desselben Tages eröffnet und wieder geschlossen","Man handelt nur einmal pro Monat","Man hält jeden Coin exakt 24 Stunden"], correct:0, note:"Erfordert viel Aufmerksamkeit während des Handelstages und schnelle Entscheidungen."},
+  {id:"tr12", tier:"adv", cat:"Trading", term:"Leverage", q:"Was bedeutet 'Leverage' (Hebel) beim Trading?", options:["Mit geliehenem Kapital eine größere Position eröffnen, als das eigene Guthaben allein erlauben würde","Ein Bonus-Token, den man beim ersten Trade erhält","Eine Gebühr für besonders große Trades"], correct:0, note:"Verstärkt Gewinne genauso wie Verluste — bei volatilen Memecoins ein besonders scharfes Schwert."},
+  {id:"tr13", tier:"adv", cat:"Trading", term:"Long Position", q:"Was ist eine 'Long Position'?", options:["Eine Wette auf steigende Kurse — man profitiert, wenn der Preis steigt","Eine Wette auf fallende Kurse","Eine Position, die man nie wieder schließen kann"], correct:0, note:"Der klassische 'normale' Kauf einer Position ist im Grunde immer long."},
+  {id:"tr14", tier:"adv", cat:"Trading", term:"Short Position", q:"Was ist eine 'Short Position'?", options:["Eine Wette auf fallende Kurse — man profitiert, wenn der Preis sinkt","Eine besonders kurz gehaltene Long-Position","Eine Position ohne jedes Risiko"], correct:0, note:"Technisch meist komplexer als ein einfacher Kauf, z.B. über Derivate oder geliehene Coins umgesetzt."},
+  {id:"tr15", tier:"adv", cat:"Trading", term:"Liquidation", q:"Was passiert bei einer 'Liquidation' im Hebel-Trading?", options:["Die gehebelte Position wird zwangsweise geschlossen, weil das Sicherheitskapital nicht mehr ausreicht","Der Coin wird komplett vom Markt genommen","Alle Halter bekommen automatisch eine Rückerstattung"], correct:0, note:"Bei stark gehebelten Memecoin-Trades kann schon eine kleine Kursbewegung zur vollständigen Liquidation führen."},
+  {id:"tr16", tier:"adv", cat:"Trading", term:"Funding Rate", q:"Was ist die 'Funding Rate' bei Perpetual Futures?", options:["Eine periodische Zahlung zwischen Long- und Short-Haltern, die den Perp-Preis nah am Spotpreis hält","Eine einmalige Gebühr beim Öffnen jeder Position","Eine Belohnung nur für neue Nutzer der Börse"], correct:0, note:"Ist die Funding Rate stark positiv, zahlen Long-Positionen an Short-Positionen — und umgekehrt."},
+  {id:"tr17", tier:"adv", cat:"Trading", term:"Spot vs Perpetuals", q:"Was unterscheidet 'Spot Trading' von 'Perpetual Futures'?", options:["Beim Spot-Handel besitzt man den Coin direkt, bei Perpetuals handelt man einen Vertrag auf den Preis, oft gehebelt","Beide sind technisch und rechtlich identisch","Perpetuals gibt es nur für Stablecoins"], correct:0, note:"Perpetuals ermöglichen Hebel und Short-Positionen, ohne den Coin selbst zu besitzen — aber mit Liquidationsrisiko."},
+  {id:"tr18", tier:"adv", cat:"Trading", term:"Trendlinie", q:"Wofür nutzt man eine 'Trendlinie' im Chart?", options:["Um die grobe Richtung eines Trends visuell zu markieren und Ausbrüche leichter zu erkennen","Um die Gas Fee einer Transaktion zu berechnen","Um Wallets nach Alter zu sortieren"], correct:0, note:"Eine einfache, aber sehr verbreitete Chartanalyse-Technik, verbunden über mehrere Hoch- oder Tiefpunkte."},
+  {id:"tr19", tier:"adv", cat:"Trading", term:"Support", q:"Was ist eine 'Support'-Zone (Unterstützung) im Chart?", options:["Ein Preisbereich, an dem der Kurs historisch häufiger aufgehalten und nicht weiter gefallen ist","Ein Bereich, in dem garantiert niemand verkauft","Der offizielle Kundendienst-Kanal eines Projekts"], correct:0, note:"Wird dieser Bereich klar durchbrochen, spricht man von einem 'Support-Bruch' — oft ein bearisches Signal."},
+  {id:"tr20", tier:"adv", cat:"Trading", term:"Resistance", q:"Was ist eine 'Resistance'-Zone (Widerstand) im Chart?", options:["Ein Preisbereich, an dem der Kurs historisch häufiger nach oben abgeprallt ist","Ein Preisbereich, den ein Coin niemals überschreiten kann","Eine feste, staatlich regulierte Preisobergrenze"], correct:0, note:"Wird eine Resistance überwunden, wird sie danach oft selbst zu einer neuen Support-Zone."},
+  {id:"tr21", tier:"adv", cat:"Trading", term:"Breakout", q:"Was ist ein 'Breakout'?", options:["Wenn der Kurs eine wichtige Support- oder Resistance-Zone deutlich durchbricht","Wenn eine Wallet gehackt wird","Wenn ein Coin von der Börse entfernt wird"], correct:0, note:"Oft (aber nicht immer) begleitet von erhöhtem Volumen als Bestätigung der Bewegung."},
+  {id:"tr22", tier:"adv", cat:"Trading", term:"Fakeout", q:"Was ist ein 'Fakeout' (False Breakout)?", options:["Der Kurs durchbricht kurz eine wichtige Zone, kehrt dann aber schnell wieder zurück","Ein Coin wird komplett gefälscht nachgebaut","Eine Order wird doppelt ausgeführt"], correct:0, note:"Eine häufige Falle für Trader, die zu schnell auf einen scheinbaren Breakout reagieren."},
+  {id:"tr23", tier:"adv", cat:"Trading", term:"Retest", q:"Was bedeutet ein 'Retest' nach einem Breakout?", options:["Der Kurs kehrt kurz zur durchbrochenen Zone zurück, bevor er die Bewegung fortsetzt (oder eben nicht)","Ein Projekt lässt seinen Smart Contract ein zweites Mal prüfen","Eine Wallet wird erneut mit einer dApp verbunden"], correct:0, note:"Viele Trader warten bewusst auf einen Retest, bevor sie in einen Breakout einsteigen."},
+  {id:"tr24", tier:"adv", cat:"Trading", term:"Higher Highs / Higher Lows", q:"Was zeigt eine Struktur aus 'Higher Highs' und 'Higher Lows' im Chart?", options:["Einen intakten Aufwärtstrend","Einen intakten Abwärtstrend","Einen komplett seitwärts laufenden Markt"], correct:0, note:"Jedes neue Hoch und jedes neue Tief liegt höher als das vorherige — klassisches Zeichen für Aufwärtsmomentum."},
+  {id:"tr25", tier:"adv", cat:"Trading", term:"Lower Highs / Lower Lows", q:"Was zeigt eine Struktur aus 'Lower Highs' und 'Lower Lows'?", options:["Einen intakten Abwärtstrend","Einen intakten Aufwärtstrend","Eine bevorstehende Migration zu einer DEX"], correct:0, note:"Jedes neue Hoch und Tief liegt niedriger als das vorherige — klassisches Abwärtstrend-Muster."},
+  {id:"tr26", tier:"adv", cat:"Trading", term:"Volumen als Bestätigung", q:"Warum gilt Handelsvolumen oft als 'Bestätigung' einer Kursbewegung?", options:["Weil eine Bewegung mit hohem Volumen mehr echtes Marktinteresse widerspiegelt als eine mit sehr geringem Volumen","Weil hohes Volumen automatisch garantiert, dass der Kurs weiter steigt","Weil Volumen die Anzahl der Follower auf X misst"], correct:0, note:"Eine Bewegung ohne nennenswertes Volumen ist oft weniger belastbar und kippt leichter wieder."},
+  {id:"tr27", tier:"adv", cat:"Trading", term:"RSI", q:"Wofür wird der 'RSI' (Relative Strength Index) grob genutzt?", options:["Um einzuschätzen, ob ein Coin kurzfristig überkauft oder überverkauft ist","Um die exakte Marktkapitalisierung zu berechnen","Um die Anzahl der Holder zu zählen"], correct:0, note:"Ein bekannter technischer Indikator, meist auf einer Skala von 0 bis 100 dargestellt."},
+  {id:"tr28", tier:"adv", cat:"Trading", term:"Moving Average", q:"Was zeigt ein 'Moving Average' (Gleitender Durchschnitt)?", options:["Den durchschnittlichen Kurs über einen bestimmten Zeitraum, geglättet als Linie im Chart","Die Anzahl der Wallets, die im Schnitt pro Tag neu entstehen","Die durchschnittliche Gas Fee eines Netzwerks"], correct:0, note:"Hilft, kurzfristiges Rauschen zu glätten und den groben Trend besser sichtbar zu machen."},
+  {id:"tr29", tier:"adv", cat:"Trading", term:"RSI überkauft/überverkauft", q:"Was deutet ein sehr hoher RSI-Wert (typisch über 70) häufig an?", options:["Der Coin gilt kurzfristig als 'überkauft' und eine Korrektur wird wahrscheinlicher","Der Coin ist garantiert ein Rug Pull","Der Coin hat eine besonders niedrige Marktkapitalisierung"], correct:0, note:"Kein Garantie-Signal, aber ein häufig beachteter Hinweis, dass eine Bewegung überhitzt sein könnte."},
+  {id:"tr30", tier:"adv", cat:"Trading", term:"Timeframe", q:"Warum ist der gewählte 'Timeframe' (z.B. 1-Minuten- vs. 1-Tages-Chart) beim Trading so wichtig?", options:["Weil derselbe Coin auf unterschiedlichen Zeitebenen völlig unterschiedliche Trends zeigen kann","Weil jeder Timeframe eine eigene Blockchain nutzt","Weil nur der 1-Tages-Chart überhaupt echte Daten zeigt"], correct:0, note:"Ein Coin kann im 5-Minuten-Chart bullisch, im Tages-Chart aber klar bearisch aussehen — und umgekehrt."},
+  {id:"tr31", tier:"adv", cat:"Trading", term:"Market-Cap-Ranking", q:"Wofür wird das 'Market-Cap-Ranking' eines Coins oft als grober Anhaltspunkt genutzt?", options:["Als grobe Einordnung der Größe/Bekanntheit eines Coins im Vergleich zu anderen","Als exakte Garantie für zukünftiges Wachstum","Als rechtlich bindende Bewertung durch eine Behörde"], correct:0, note:"Sagt nichts über Qualität oder Sicherheit aus — auch ein hoch gerankter Coin kann crashen."},
+  {id:"tr32", tier:"adv", cat:"Trading", term:"Liquidity im Trading-Kontext", q:"Warum ist ausreichende Liquidity für einen Trade wichtig?", options:["Weil geringe Liquidity zu hoher Slippage und starken Preissprüngen bei größeren Orders führt","Weil Liquidity direkt die Anzahl der Follower bestimmt","Weil ohne Liquidity keine Wallet erstellt werden kann"], correct:0, note:"Bei sehr dünnen Pools kann schon eine mittelgroße Order den Kurs erheblich bewegen."},
+  {id:"tr33", tier:"adv", cat:"Trading", term:"Order-Ausführung", q:"Was bedeutet es, wenn eine Order nur 'teilweise gefüllt' wird?", options:["Nur ein Teil der gewünschten Menge wurde tatsächlich zum gewünschten Preis gehandelt","Die komplette Order wurde automatisch storniert","Die Transaktion wurde doppelt ausgeführt"], correct:0, note:"Kann bei geringer Liquidität oder sehr engen Limit-Preisen passieren."},
+  {id:"tr34", tier:"adv", cat:"Trading", term:"Market Impact", q:"Was ist der 'Market Impact' einer großen Order?", options:["Wie stark eine einzelne große Order den Kurs allein durch ihre Ausführung bewegt","Wie viele Follower ein Trade auf X generiert","Wie hoch die Gebühr für diese eine Order ist"], correct:0, note:"Bei dünn gehandelten Memecoins kann eine einzelne Wal-Order den Kurs spürbar nach oben oder unten bewegen."},
+  {id:"tr35", tier:"adv", cat:"Trading", term:"DCA", q:"Was ist 'DCA' (Dollar-Cost-Averaging)?", options:["Regelmäßig einen festen Betrag investieren, unabhängig vom aktuellen Kurs","Immer nur einmalig am absoluten Tiefpunkt kaufen","Ausschließlich mit geliehenem Geld handeln"], correct:0, note:"Reduziert das Risiko, genau zum ungünstigsten Zeitpunkt komplett einzusteigen, glättet aber auch Chancen bei starken Rallyes."},
+  {id:"tr36", tier:"adv", cat:"Trading", term:"Verluste begrenzen", q:"Was ist einer der häufigsten Trading-Fehler bei Memecoins in Bezug auf Verluste?", options:["Zu lange an einer Verlustposition festzuhalten, in der Hoffnung auf Erholung","Verluste zu früh zu realisieren","Zu viele Take-Profit-Orders gleichzeitig zu setzen"], correct:0, note:"Ein klarer Stop-Loss-Plan im Voraus hilft, emotionale Entscheidungen im Nachhinein zu vermeiden."},
+  {id:"tr37", tier:"adv", cat:"Trading", term:"Partial Take Profit", q:"Was bedeutet 'Partial Take Profit'?", options:["Nur einen Teil der Position verkaufen, um Gewinne zu sichern, aber weiter am Rest beteiligt zu bleiben","Die komplette Position sofort auf einmal verkaufen","Eine Position, die man niemals verkaufen darf"], correct:0, note:"Ähnliches Prinzip wie ein Moonbag — Risiko reduzieren, aber Aufwärtspotenzial nicht komplett aufgeben."},
+  {id:"tr38", tier:"adv", cat:"Trading", term:"Trailing Stop", q:"Wie funktioniert ein 'Trailing Stop'?", options:["Der Stop-Loss-Kurs wandert automatisch mit, wenn der Kurs steigt, bleibt aber bei fallendem Kurs fest","Er storniert automatisch alle offenen Orders nach 24 Stunden","Er kauft automatisch bei jedem neuen ATH nach"], correct:0, note:"Sichert Gewinne bei einem Aufwärtstrend ab, ohne dass man ständig manuell nachjustieren muss."},
+  {id:"tr39", tier:"adv", cat:"Trading", term:"Chasing", q:"Was bedeutet es, einen Coin zu 'chasen'?", options:["Impulsiv zu kaufen, nachdem der Kurs bereits stark gestiegen ist, aus Angst, etwas zu verpassen","Einen Coin systematisch technisch zu analysieren","Eine Wallet über mehrere Geräte zu synchronisieren"], correct:0, note:"Oft ein direktes Ergebnis von FOMO — der Einstieg passiert nahe am kurzfristigen Hoch."},
+  {id:"tr40", tier:"adv", cat:"Trading", term:"Top Buying", q:"Was ist 'Top Buying'?", options:["Kaufen nahe am kurzfristigen Höchststand, oft aus FOMO heraus","Kaufen ausschließlich bei den 'Top' 10 Coins nach Marktkapitalisierung","Ein automatisiertes Trading-Programm für Profis"], correct:0, note:"Einer der häufigsten Gründe, warum Anfänger bei Memecoins schnell im Minus landen."},
+  {id:"tr41", tier:"adv", cat:"Trading", term:"Bottom Fishing", q:"Was ist 'Bottom Fishing'?", options:["Gezielt versuchen, nahe einem vermuteten Tiefpunkt einzusteigen","Ausschließlich in bereits stark gestiegene Coins investieren","Eine Order automatisch mehrfach wiederholen"], correct:0, note:"Riskant, weil ein vermuteter Boden auch einfach der nächste Zwischenschritt nach unten sein kann."},
+  {id:"tr42", tier:"adv", cat:"Trading", term:"Risk Management", q:"Was ist der Kern von gutem 'Risk Management' beim Trading?", options:["Vor jedem Trade zu wissen, wie viel man maximal zu verlieren bereit ist","Immer die maximal mögliche Positionsgröße zu nutzen","Nie einen Stop Loss zu setzen"], correct:0, note:"Selbst eine gute Trefferquote nützt wenig, wenn einzelne Verluste das gesamte Konto sprengen können."},
+  {id:"tr43", tier:"adv", cat:"Trading", term:"Portfolio-Allokation Memecoins", q:"Wie gehen viele erfahrene Trader mit dem Anteil hochriskanter Memecoins im Gesamtportfolio um?", options:["Sie halten diesen Anteil bewusst klein im Verhältnis zum Gesamtkapital","Sie investieren grundsätzlich ihr gesamtes Kapital ausschließlich in einen einzigen Memecoin","Sie meiden Memecoins komplett und meiden jedes Risiko"], correct:0, note:"Memecoins gelten als besonders hochriskanter, spekulativer Teil eines Portfolios — nicht als dessen Fundament."},
+  {id:"tr44", tier:"adv", cat:"Trading", term:"Emotionales Trading", q:"Warum gilt emotionales Trading als eine der größten Gefahren im Memecoin-Space?", options:["Weil Angst und Gier oft zu Käufen am Top und Verkäufen am Boden führen","Weil Emotionen automatisch die Blockchain-Gebühren erhöhen","Weil emotionale Trader per Gesetz höher besteuert werden"], correct:0, note:"Ein klarer Plan vorab hilft, im Moment der Panik oder Euphorie nicht impulsiv zu handeln."},
+  {id:"tr45", tier:"adv", cat:"Trading", term:"Trading-Journal", q:"Wofür führen manche Trader ein 'Trading-Journal'?", options:["Um eigene Trades im Nachhinein zu dokumentieren und daraus zu lernen","Um automatisch Steuern zu berechnen","Um neue Coins vor dem Launch anzukündigen"], correct:0, note:"Hilft, wiederkehrende Fehler zu erkennen, die man sonst leicht verdrängt."},
+  {id:"tr46", tier:"adv", cat:"Trading", term:"Backtesting", q:"Was bedeutet 'Backtesting' einer Trading-Strategie?", options:["Eine Strategie anhand historischer Daten zu prüfen, wie sie in der Vergangenheit funktioniert hätte","Eine Strategie live mit echtem Geld auszuprobieren","Eine Wallet vor der Nutzung zu 'testen'"], correct:0, note:"Wichtig: Vergangene Ergebnisse sind keine Garantie für zukünftiges Verhalten, besonders bei jungen Memecoins."},
+  {id:"tr47", tier:"adv", cat:"Trading", term:"Copy Trading Wallet folgen", q:"Was ist beim 'Copy Trading' über einen Wallet-Tracker besonders riskant?", options:["Man kopiert oft mit Verzögerung und ohne den vollen Kontext der Original-Entscheidung", "Es ist technisch komplett unmöglich, fremden Wallets zu folgen","Es verursacht automatisch doppelte Gebühren"], correct:0, note:"Die kopierte Wallet hat oft schon vor dir gekauft — der eigene Einstieg ist meist zu einem schlechteren Preis."},
+  {id:"tr48", tier:"adv", cat:"Trading", term:"Wallet Tracker", q:"Wofür wird ein 'Wallet Tracker' im Trading genutzt?", options:["Um die Käufe und Verkäufe bestimmter, oft erfolgreicher Wallets in Echtzeit zu beobachten","Um automatisch die eigene Seed Phrase zu sichern","Um Gas Fees komplett zu umgehen"], correct:0, note:"Beliebtes Werkzeug, um früh mitzubekommen, wenn eine als 'smart' geltende Wallet einen neuen Coin kauft."},
+  {id:"tr49", tier:"adv", cat:"Trading", term:"Multi-Timeframe-Analyse", q:"Was bedeutet 'Multi-Timeframe-Analyse'?", options:["Denselben Coin auf mehreren Zeitebenen gleichzeitig zu betrachten, um ein vollständigeres Bild zu bekommen","Mehrere Coins gleichzeitig in einem Chart darzustellen","Eine Order auf mehreren Börsen gleichzeitig zu platzieren"], correct:0, note:"Ein kurzfristiger Aufwärtstrend im 5-Minuten-Chart kann im großen Bild trotzdem nur eine Gegenbewegung sein."},
+  {id:"tr50", tier:"adv", cat:"Trading", term:"Slippage-Toleranz einstellen", q:"Wofür stellt man vor einem Trade eine 'Slippage-Toleranz' ein?", options:["Um festzulegen, wie stark der tatsächliche Ausführungspreis maximal vom erwarteten Preis abweichen darf","Um die Gas Fee auf null zu setzen","Um automatisch den besten DEX auszuwählen"], correct:0, note:"Zu niedrig eingestellt, schlägt der Trade bei volatilen Coins oft komplett fehl; zu hoch eingestellt, drohen schlechte Preise oder Sandwich-Angriffe."},
+
+  {id:"oc1", tier:"adv", cat:"On-Chain Analyse", term:"Blockchain Explorer nutzen", q:"Was kann man mit einem Blockchain Explorer wie Solscan praktisch prüfen, bevor man einen Coin kauft?", options:["Wer den Token hält, wie die Liquidität aussieht und was der Contract genau macht","Nur den aktuellen Wechselkurs zum Euro","Wie viele Follower das Projekt auf X hat"], correct:0, note:"On-Chain-Daten sind öffentlich und lassen sich unabhängig von Marketing-Aussagen selbst prüfen."},
+  {id:"oc2", tier:"adv", cat:"On-Chain Analyse", term:"Transaktionshistorie einsehen", q:"Warum lohnt sich ein Blick in die Transaktionshistorie einer verdächtigen Wallet?", options:["Sie zeigt, welche Coins sie schon gekauft/verkauft hat und kann Muster wie wiederholte Rug Pulls aufdecken","Sie zeigt, welches Passwort die Wallet nutzt","Sie zeigt die private Handynummer des Besitzers"], correct:0, note:"Manche Entwickler-Wallets haben eine erkennbare Historie früherer, gescheiterter Projekte."},
+  {id:"oc3", tier:"adv", cat:"On-Chain Analyse", term:"Top Holder Liste", q:"Was zeigt die 'Top Holder Liste' eines Tokens?", options:["Welche Wallets die größten Anteile am Token halten","Wer die meisten Kommentare auf X geschrieben hat","Welche Wallets am längsten existieren"], correct:0, note:"Sind Top-Positionen stark konzentriert, kann ein einzelner Verkauf den Kurs massiv belasten."},
+  {id:"oc4", tier:"adv", cat:"On-Chain Analyse", term:"Holder-Verteilung", q:"Warum gilt eine breite 'Holder-Verteilung' oft als positives Signal?", options:["Weil der Token nicht von wenigen Wallets dominiert wird, die ihn gemeinsam abrupt dumpen könnten","Weil mehr Holder automatisch einen höheren Preis garantieren","Weil eine breite Verteilung die Gas Fee senkt"], correct:0, note:"Kein Garant für Erfolg, aber ein Baustein bei der Risikoeinschätzung eines Coins."},
+  {id:"oc5", tier:"adv", cat:"On-Chain Analyse", term:"Top-10-Holder-Konzentration", q:"Was ist ein Warnsignal, wenn die Top-10-Wallets zusammen einen sehr hohen Prozentsatz der Supply halten?", options:["Ein hohes Risiko für einen koordinierten oder schrittweisen großen Verkaufsdruck","Ein Beweis, dass der Coin garantiert steigt","Ein Zeichen, dass der Contract automatisch renounced wurde"], correct:0, note:"Besonders kritisch, wenn diese Top-Wallets erkennbar miteinander verbunden oder frisch erstellt sind."},
+  {id:"oc6", tier:"adv", cat:"On-Chain Analyse", term:"Wallet Age", q:"Warum wird das 'Alter' einer Wallet oft als Signal betrachtet?", options:["Eine sehr junge Wallet ohne Historie beim Kauf großer Mengen kann auf koordinierte Insider hindeuten","Ältere Wallets haben automatisch mehr XP im Quiz","Das Alter einer Wallet bestimmt die Höhe der Gas Fee"], correct:0, note:"Kein alleiniges Beweismittel, aber ein üblicher Baustein bei der On-Chain-Analyse eines Launches."},
+  {id:"oc7", tier:"adv", cat:"On-Chain Analyse", term:"Early Buyers", q:"Warum schauen Analysten sich gerne die 'Early Buyers' eines Coins genauer an?", options:["Weil auffällig gleichzeitige, große Käufe direkt beim Launch auf abgesprochene Insider hindeuten können","Weil frühe Käufer gesetzlich verpflichtet sind, sich zu registrieren","Weil frühe Käufer automatisch mehr Stimmrecht bei DAO-Abstimmungen haben"], correct:0, note:"Viele Wallets, die im selben Slot kaufen, sind ein klassisches Anzeichen für einen Bundle-Launch."},
+  {id:"oc8", tier:"adv", cat:"On-Chain Analyse", term:"Dev-Wallet-Verkäufe verfolgen", q:"Warum verfolgen Trader oft gezielt die Dev-Wallet eines Projekts?", options:["Weil größere Verkäufe der Entwickler-Wallet oft ein frühes Warnsignal für Vertrauensverlust sind","Weil die Dev-Wallet den Kurs gesetzlich festlegen darf","Weil nur die Dev-Wallet Zugriff auf den Explorer hat"], correct:0, note:"Ein Dev, der leise große Teile verkauft, während er öffentlich noch bullish postet, ist ein bekanntes Warnsignal."},
+  {id:"oc9", tier:"adv", cat:"On-Chain Analyse", term:"LP-Wallet identifizieren", q:"Warum ist es wichtig, die Liquidity-Pool-Wallet eines Coins zu identifizieren?", options:["Um zu prüfen, ob die Liquidität gelockt/verbrannt ist oder jederzeit abgezogen werden könnte","Um die genaue Anzahl der Follower zu berechnen","Um die Wallet-Farbe in der App zu ändern"], correct:0, note:"Genau diese Prüfung deckt das klassische Rug-Pull-Risiko auf, bevor man investiert."},
+  {id:"oc10", tier:"adv", cat:"On-Chain Analyse", term:"Contract-Verifizierung", q:"Was bedeutet es, wenn ein Contract als 'verifiziert' angezeigt wird?", options:["Der öffentlich einsehbare Quellcode stimmt nachweislich mit dem tatsächlich deployten Programm überein","Der Contract wurde offiziell von einer Regierung genehmigt","Der Contract kann garantiert nicht gehackt werden"], correct:0, note:"Verifizierung schafft Transparenz, ersetzt aber keine echte Sicherheitsprüfung (Audit)."},
+  {id:"oc11", tier:"adv", cat:"On-Chain Analyse", term:"Token-Transfer-Historie", q:"Was lässt sich aus der Transfer-Historie eines Tokens ablesen?", options:["Wie Token zwischen Wallets bewegt wurden, z.B. von einer Dev-Wallet an mehrere neue Wallets verteilt","Nur der aktuelle Marktpreis","Die Meinung der Community zum Projekt"], correct:0, note:"Auffällige Verteilungsmuster kurz vor dem Launch können auf geplantes Bundling hindeuten."},
+  {id:"oc12", tier:"adv", cat:"On-Chain Analyse", term:"Cluster-Analyse", q:"Was ist das Ziel einer 'Cluster-Analyse' von Wallets?", options:["Verbundene oder koordiniert agierende Wallets zu erkennen, die auf den ersten Blick unabhängig wirken","Alle Wallets nach Kontostand zu sortieren","Automatisch neue Coins zu erstellen"], correct:0, note:"Tools wie Bubble Maps visualisieren solche Verbindungen grafisch als Cluster."},
+  {id:"oc13", tier:"adv", cat:"On-Chain Analyse", term:"Fresh Wallet", q:"Was ist eine 'Fresh Wallet'?", options:["Eine neu erstellte Wallet ohne vorherige Transaktionshistorie","Eine Wallet, die gerade eine Belohnung erhalten hat","Eine Wallet, die bereits mehrere Jahre aktiv ist"], correct:0, note:"Viele Fresh Wallets, die gleichzeitig denselben neuen Coin kaufen, sind ein klassisches Insider-Warnsignal."},
+  {id:"oc14", tier:"adv", cat:"On-Chain Analyse", term:"Funding-Quelle einer Wallet", q:"Warum schaut man sich an, woher die erste Finanzierung (Funding) einer verdächtigen Wallet kam?", options:["Weil mehrere Wallets, die vom selben Ursprung finanziert wurden, oft demselben Akteur gehören","Weil die Funding-Quelle automatisch die Gebühr bestimmt","Weil nur so eine Wallet überhaupt aktiviert werden kann"], correct:0, note:"Ein gängiger Ansatz, um vermeintlich unabhängige Wallets doch als koordiniert zu entlarven."},
+  {id:"oc15", tier:"adv", cat:"On-Chain Analyse", term:"CEX-Deposit-Adresse erkennen", q:"Warum ist es hilfreich, eine bekannte CEX-Deposit-Adresse zu erkennen?", options:["Weil Bewegungen zu/von einer Börse auf geplante Käufe oder Verkäufe hindeuten können","Weil CEX-Adressen automatisch Steuern abführen","Weil nur CEX-Adressen NFTs halten dürfen"], correct:0, note:"Große Einzahlungen einer Wal-Wallet auf eine Börse werden oft als Vorzeichen für einen bevorstehenden Verkauf gedeutet."},
+  {id:"oc16", tier:"adv", cat:"On-Chain Analyse", term:"DEX Screener", q:"Wofür wird ein Tool wie 'DEX Screener' typischerweise genutzt?", options:["Um in Echtzeit neue Coin-Launches, Charts und Kennzahlen über verschiedene DEXs hinweg zu verfolgen","Um Wallets automatisch zu verschlüsseln","Um Steuererklärungen zu erstellen"], correct:0, note:"Ein zentraler Anlaufpunkt für viele Trader, um neue Trends und frische Launches zu entdecken."},
+  {id:"oc17", tier:"adv", cat:"On-Chain Analyse", term:"DEXTools", q:"Was bietet ein Tool wie 'DEXTools' zusätzlich zu reinen Chartdaten oft an?", options:["Zusatzinfos wie Holder-Zahlen, Contract-Warnungen und Social-Media-Links an einem Ort","Kostenlose Kredite für Trader","Automatisierte Steuerberatung"], correct:0, note:"Solche Plattformen bündeln viele Signale, ersetzen aber nicht die eigene, kritische Prüfung."},
+  {id:"oc18", tier:"adv", cat:"On-Chain Analyse", term:"Sicherheits-Checker", q:"Was prüft ein Token-Sicherheits-Checker (z.B. RugCheck) typischerweise?", options:["U.a. Mint-/Freeze-Authority, LP-Lock-Status und verdächtige Contract-Funktionen","Nur den aktuellen Preis in Euro","Wie viele Follower das Projekt auf X hat"], correct:0, note:"Ein guter erster Check vor dem Kauf — ersetzt aber keine eigene, tiefere Prüfung."},
+  {id:"oc19", tier:"adv", cat:"On-Chain Analyse", term:"Liquidity Lock verifizieren", q:"Wie kann man on-chain nachprüfen, ob Liquidität wirklich gelockt ist?", options:["Indem man die LP-Token-Adresse und ihren Zielort (z.B. ein Locker-Programm oder Burn-Adresse) im Explorer prüft","Indem man einfach der Aussage im Discord vertraut","Indem man den Ticker-Namen googelt"], correct:0, note:"Behauptungen im Marketing lassen sich mit einem Blick auf die Blockchain unabhängig verifizieren."},
+  {id:"oc20", tier:"adv", cat:"On-Chain Analyse", term:"Honeypot-Checker", q:"Was macht ein Honeypot-Checker-Tool im Kern?", options:["Es simuliert einen Kauf und Verkauf, um zu prüfen, ob der Token sich überhaupt wieder verkaufen lässt","Es kauft automatisch den Coin für dich","Es berechnet die zukünftige Marktkapitalisierung"], correct:0, note:"Eine einfache, aber wirkungsvolle Methode, um die klassische Honeypot-Falle vorab zu erkennen."},
+  {id:"oc21", tier:"adv", cat:"On-Chain Analyse", term:"Sniper-Wallets im ersten Block", q:"Woran erkennt man Sniper-Wallets bei einem neuen Launch on-chain?", options:["Sie kaufen auffällig im allerersten Block oder Slot nach dem Launch, oft mit ähnlichem Muster","Sie posten als Erste auf X über den Coin","Sie haben immer den höchsten SOL-Bestand im Netzwerk"], correct:0, note:"Mehrere Wallets, die im selben Slot kaufen, deuten oft auf automatisierte Sniper-Bots hin."},
+  {id:"oc22", tier:"adv", cat:"On-Chain Analyse", term:"Bundled Buys erkennen", q:"Wie erkennt man 'Bundled Buys' bei einem Launch?", options:["Mehrere unterschiedliche Wallets kaufen im selben Block/Slot in einem auffällig koordinierten Muster","Ein einzelner Trade wird versehentlich zweimal ausgeführt","Ein Coin wird gleichzeitig auf zwei Chains gelauncht"], correct:0, note:"Ein starkes Indiz für abgesprochene Insider statt organischem, natürlichem Kaufinteresse."},
+  {id:"oc23", tier:"adv", cat:"On-Chain Analyse", term:"Organisches Volumen erkennen", q:"Woran lässt sich organisches von künstlich erzeugtem Volumen unterscheiden?", options:["Organisches Volumen kommt von vielen unterschiedlichen, unabhängigen Wallets statt von wenigen, sich abwechselnden","Künstliches Volumen ist immer höher als organisches","Organisches Volumen findet nur nachts statt"], correct:0, note:"Wash Trading erzeugt oft ein auffällig repetitives Muster zwischen denselben wenigen Wallets."},
+  {id:"oc24", tier:"adv", cat:"On-Chain Analyse", term:"Contract-Erstellungsdatum", q:"Warum schaut man sich das 'Erstellungsdatum' eines Contracts an?", options:["Um das tatsächliche Alter eines Projekts zu prüfen, unabhängig von Marketing-Behauptungen","Um die Marktkapitalisierung zu berechnen","Um zu sehen, wie viele Follower das Projekt hat"], correct:0, note:"Manche Projekte behaupten, älter oder etablierter zu sein, als es der Contract on-chain hergibt."},
+  {id:"oc25", tier:"adv", cat:"On-Chain Analyse", term:"Holder-Anzahl als Signal", q:"Warum wird die reine Anzahl der Holder oft nur als schwaches Signal betrachtet?", options:["Weil sich Holder-Zahlen relativ einfach künstlich durch viele Klein(st)-Wallets aufblähen lassen","Weil die Holder-Anzahl gesetzlich reguliert ist","Weil sie den genauen Kurs vorhersagt"], correct:0, note:"Wichtiger als die reine Zahl ist oft die Verteilung — viele Holder mit winzigen Beständen sagen wenig aus."},
+  {id:"oc26", tier:"adv", cat:"On-Chain Analyse", term:"Transaktionsanzahl als Aktivitätssignal", q:"Wofür kann die Anzahl der Transaktionen (Tx Count) eines Tokens ein grober Hinweis sein?", options:["Für das allgemeine Aktivitätsniveau rund um einen Coin","Für die exakte Marktkapitalisierung","Für die Identität des Entwicklers"], correct:0, note:"Ein plötzlicher Einbruch der Tx-Anzahl kann auf nachlassendes Interesse hindeuten."},
+  {id:"oc27", tier:"adv", cat:"On-Chain Analyse", term:"Buy/Sell Ratio", q:"Was zeigt das Verhältnis von Käufen zu Verkäufen (Buy/Sell Ratio) eines Tokens?", options:["Ob aktuell mehr Kauf- oder mehr Verkaufsdruck im Markt herrscht","Die exakte Anzahl der Holder","Die Höhe der Buy/Sell Tax"], correct:0, note:"Ein dauerhaft stark negatives Verhältnis kann früh auf nachlassendes Interesse hindeuten."},
+  {id:"oc28", tier:"adv", cat:"On-Chain Analyse", term:"Makers vs Volume", q:"Warum ist die Anzahl unterschiedlicher 'Makers' (Trader) neben dem reinen Volumen wichtig?", options:["Weil hohes Volumen von nur sehr wenigen Wallets auf künstliches statt breites Interesse hindeuten kann","Weil 'Makers' die Anzahl der Smart Contracts bezeichnet","Weil mehr Makers automatisch eine geringere Marktkapitalisierung bedeuten"], correct:0, note:"Viel Volumen bei wenigen Makern ist ein klassisches Warnsignal für Wash Trading."},
+  {id:"oc29", tier:"adv", cat:"On-Chain Analyse", term:"Preis-Impact einzelner Transaktion", q:"Was zeigt der 'Preis-Impact' einer einzelnen großen Transaktion?", options:["Wie stark allein diese eine Transaktion den Kurs bewegt hat","Wie viele Kommentare die Transaktion auf X ausgelöst hat","Wie hoch die Steuer auf diese Transaktion ist"], correct:0, note:"Bei sehr dünner Liquidität kann eine einzelne Order den Kurs zweistellig prozentual bewegen."},
+  {id:"oc30", tier:"adv", cat:"On-Chain Analyse", term:"Nansen", q:"Wofür ist die Plattform 'Nansen' bekannt?", options:["Für professionelles On-Chain-Analytics inkl. Wallet-Labeling","Für den Verkauf von Hardware-Wallets","Für ein Solana-eigenes NFT-Marktplatz"], correct:0, note:"Nansen markiert u.a. bekannte 'Smart Money'-Wallets, um deren Bewegungen leichter zu verfolgen."},
+  {id:"oc31", tier:"adv", cat:"On-Chain Analyse", term:"Arkham Intelligence", q:"Wofür ist 'Arkham Intelligence' bekannt?", options:["Für eine Plattform zur On-Chain-Analyse und Deanonymisierung von Wallet-Identitäten","Für den Betrieb einer zentralen Krypto-Börse","Für die Entwicklung von Solana selbst"], correct:0, note:"Ziel ist es, hinter pseudonymen Adressen möglichst reale Identitäten oder Organisationen sichtbar zu machen."},
+  {id:"oc32", tier:"adv", cat:"On-Chain Analyse", term:"Solana-Explorer-Alternativen", q:"Neben Solscan — welche Art von Tool ist 'SolanaFM'?", options:["Ein weiterer Blockchain-Explorer speziell für das Solana-Netzwerk","Eine zentrale Krypto-Börse","Ein Wallet-Anbieter für Hardware-Geräte"], correct:0, note:"Es gibt mehrere konkurrierende Explorer-Anbieter für Solana mit teils unterschiedlichem Funktionsumfang."},
+  {id:"oc33", tier:"adv", cat:"On-Chain Analyse", term:"Wallet Labeling", q:"Was bedeutet 'Wallet Labeling' bei On-Chain-Tools?", options:["Bekannten Adressen (z.B. Börsen, Fonds, bekannte Trader) sichtbare Namen/Labels zuzuordnen","Wallets automatisch farblich nach Kontostand zu sortieren","Jeder neuen Wallet automatisch einen Ticker zuzuweisen"], correct:0, note:"Erleichtert die Analyse enorm — statt einer kryptischen Adresse sieht man z.B. direkt 'Binance Hot Wallet'."},
+  {id:"oc34", tier:"adv", cat:"On-Chain Analyse", term:"On-Chain vs Off-Chain Daten", q:"Was ist der Unterschied zwischen On-Chain- und Off-Chain-Daten?", options:["On-Chain-Daten liegen direkt und öffentlich auf der Blockchain, Off-Chain-Daten liegen außerhalb (z.B. Social Media, Webseiten)","On-Chain-Daten sind immer falsch, Off-Chain-Daten immer korrekt","Beide Begriffe meinen exakt dasselbe"], correct:0, note:"On-Chain-Daten lassen sich unabhängig verifizieren, Off-Chain-Aussagen (z.B. Marketing) dagegen nicht ohne Weiteres."},
+  {id:"oc35", tier:"adv", cat:"On-Chain Analyse", term:"Migration on-chain verfolgen", q:"Wie lässt sich die Migration eines Coins von der Bonding Curve zu einem echten Liquidity Pool on-chain nachvollziehen?", options:["Über die zugehörigen Transaktionen und den neuen Liquidity-Pool-Contract im Explorer","Nur über eine offizielle Pressemitteilung des Projekts","Gar nicht — Migrationen sind grundsätzlich nicht öffentlich einsehbar"], correct:0, note:"Wie alles andere auf der Blockchain ist auch dieser Übergang öffentlich nachvollziehbar."},
+  {id:"oc36", tier:"adv", cat:"On-Chain Analyse", term:"Insider-Erkennung anhand Timing", q:"Wie kann ungewöhnliches 'Timing' beim Kauf auf Insider-Wissen hindeuten?", options:["Wenn eine Wallet kurz vor einer positiven Ankündigung auffällig groß kauft, bevor die Info öffentlich ist","Wenn eine Wallet nachts statt tagsüber handelt","Wenn eine Wallet mehr als einen Coin gleichzeitig hält"], correct:0, note:"Solche Muster werden von Analysten und teils auch von Regulierungsbehörden genau beobachtet."},
+  {id:"oc37", tier:"adv", cat:"On-Chain Analyse", term:"Echtzeit-Wallet-Alerts", q:"Wofür nutzen viele Trader automatisierte Echtzeit-Alerts (z.B. via Telegram-Bot) auf bestimmte Wallets?", options:["Um sofort benachrichtigt zu werden, sobald eine beobachtete Wallet einen neuen Coin kauft oder verkauft","Um automatisch Steuern zu berechnen","Um die eigene Seed Phrase zu sichern"], correct:0, note:"Manuelles Beobachten in Echtzeit ist kaum praktikabel — solche Bots übernehmen die Dauerüberwachung."},
+  {id:"oc38", tier:"adv", cat:"On-Chain Analyse", term:"Öffentlichkeit der Blockchain", q:"Was ist ein Grundprinzip praktisch jeder öffentlichen Blockchain wie Solana?", options:["Alle Transaktionen sind öffentlich einsehbar und im Nachhinein praktisch nicht mehr veränderbar","Nur Behörden dürfen Transaktionen einsehen","Transaktionen werden nach einem Jahr automatisch gelöscht"], correct:0, note:"Genau diese Transparenz macht On-Chain-Analyse überhaupt erst möglich."},
+  {id:"oc39", tier:"adv", cat:"On-Chain Analyse", term:"Pseudonymität vs Anonymität", q:"Was ist der Unterschied zwischen 'Pseudonymität' und echter 'Anonymität' bei Wallet-Adressen?", options:["Pseudonyme Adressen sind öffentlich verfolgbar, aber nicht direkt einer echten Identität zugeordnet — vollständig anonym ist das nicht","Beide Begriffe bedeuten exakt dasselbe","Pseudonyme Adressen sind komplett unsichtbar für andere"], correct:0, note:"Mit genug Analyse-Aufwand lassen sich viele pseudonyme Wallets doch realen Personen oder Organisationen zuordnen."},
+  {id:"oc40", tier:"adv", cat:"On-Chain Analyse", term:"On-Chain-Analyse als Ergänzung", q:"Warum gilt On-Chain-Analyse als sinnvolle Ergänzung, nicht als Ersatz für Chartanalyse?", options:["Weil sie zusätzliche, unabhängige Informationen liefert, die reine Preis-Charts nicht zeigen können","Weil On-Chain-Analyse immer genauer als jede Chartanalyse ist","Weil Chartanalyse bei Memecoins grundsätzlich verboten ist"], correct:0, note:"Beide Perspektiven zusammen ergeben ein deutlich vollständigeres Bild als jede für sich allein."},
+
+  {id:"sec1", tier:"adv", cat:"Sicherheit", term:"Private Key niemals teilen", q:"Was gilt als absolute Grundregel im Umgang mit dem Private Key oder der Seed Phrase?", options:["Niemals mit irgendjemandem teilen, auch nicht mit angeblichem 'Support'","Nur mit engen Freunden teilen","Öffentlich im Discord posten, um Vertrauen zu zeigen"], correct:0, note:"Kein echter Support wird jemals nach Seed Phrase oder Private Key fragen — das ist immer ein Betrugsversuch."},
+  {id:"sec2", tier:"adv", cat:"Sicherheit", term:"Seed Phrase nicht digital speichern", q:"Warum raten Sicherheitsexperten davon ab, die Seed Phrase als Foto oder Screenshot zu speichern?", options:["Weil digitale Kopien leichter gestohlen werden können, z.B. durch Malware oder Cloud-Hacks","Weil Fotos die Seed Phrase automatisch verändern","Weil Screenshots die Wallet-App zum Absturz bringen"], correct:0, note:"Offline, z.B. auf Papier oder Metall, gilt als deutlich sicherer als jede digitale Speicherung."},
+  {id:"sec3", tier:"adv", cat:"Sicherheit", term:"Phishing-Link erkennen", q:"Woran erkennt man häufig einen Phishing-Link im Krypto-Umfeld?", options:["Eine URL, die einer bekannten Seite täuschend ähnlich sieht, aber leicht abweicht","Ein Link, der immer mit 'https' beginnt","Ein Link, der von einem verifizierten Account gepostet wurde"], correct:0, note:"Selbst verifizierte Accounts können gehackt werden — im Zweifel Adresse manuell eintippen oder Bookmark nutzen."},
+  {id:"sec4", tier:"adv", cat:"Sicherheit", term:"Fake Wallet Apps", q:"Wo lauert eine häufige Gefahr durch gefälschte Wallet-Apps?", options:["In offiziell wirkenden, aber gefälschten Einträgen in App Stores oder auf Fake-Webseiten","Ausschließlich in E-Mail-Anhängen","Nur bei Hardware-Wallets, niemals bei Software-Wallets"], correct:0, note:"Immer nur über die offizielle Projekt-Webseite verlinkte, verifizierte Quellen herunterladen."},
+  {id:"sec5", tier:"adv", cat:"Sicherheit", term:"Kompromittierte Discord-Server", q:"Was ist ein bekanntes Sicherheitsrisiko bei gehackten Discord-Servern von Krypto-Projekten?", options:["Angreifer posten gefälschte 'offizielle' Ankündigungen mit Phishing-Links","Discord-Server können technisch niemals gehackt werden","Ein gehackter Server ändert automatisch den Coin-Preis"], correct:0, note:"Auch offiziell wirkende Ankündigungs-Kanäle sind kein hundertprozentiger Sicherheitsgarant."},
+  {id:"sec6", tier:"adv", cat:"Sicherheit", term:"Fake Support", q:"Wie erkennt man häufig 'Fake Support' in Telegram- oder Discord-Gruppen?", options:["Er meldet sich unaufgefordert per DM und fragt nach sensiblen Daten wie der Seed Phrase","Er antwortet ausschließlich im öffentlichen Chat","Er nutzt niemals ein Profilbild"], correct:0, note:"Echter Support fragt grundsätzlich nie per Direktnachricht nach Zugangsdaten oder der Seed Phrase."},
+  {id:"sec7", tier:"adv", cat:"Sicherheit", term:"Airdrop-Scam", q:"Wie funktioniert ein klassischer Airdrop-Scam?", options:["Eine Fake-Seite verspricht einen Airdrop, verlangt dafür aber eine riskante Wallet-Verbindung oder Genehmigung", "Ein echtes Projekt verteilt kostenlos Token an bestehende Halter","Eine Börse zahlt automatisch Zinsen auf gehaltene Coins aus"], correct:0, note:"Beim 'Claim' wird oft eine gefährliche Genehmigung erschlichen, die später die Wallet leerräumt."},
+  {id:"sec8", tier:"adv", cat:"Sicherheit", term:"Wallet-Drainer", q:"Was ist ein 'Wallet-Drainer'?", options:["Ein bösartiger Smart Contract, der über eine erschlichene Genehmigung Vermögenswerte aus der Wallet abzieht","Ein Tool, das Gas Fees automatisch senkt","Ein offizielles Solana-Sicherheitsfeature"], correct:0, note:"Oft hinter scheinbar harmlosen Mint- oder Claim-Buttons auf gefälschten Webseiten versteckt."},
+  {id:"sec9", tier:"adv", cat:"Sicherheit", term:"Genehmigungen widerrufen", q:"Warum ist es sinnvoll, alte Token-Genehmigungen (Approvals) regelmäßig zu widerrufen?", options:["Weil eine vergessene, aber noch aktive Genehmigung später von einem bösartigen Contract missbraucht werden könnte","Weil ungenutzte Genehmigungen automatisch Gebühren kosten","Weil Wallets sonst automatisch gesperrt werden"], correct:0, note:"Es gibt eigene Tools, mit denen man alle erteilten Approvals einer Wallet einsehen und widerrufen kann."},
+  {id:"sec10", tier:"adv", cat:"Sicherheit", term:"Impersonation", q:"Was ist 'Impersonation' im Krypto-Kontext?", options:["Sich als offizielles Team-Mitglied oder bekannter Support ausgeben, um Vertrauen zu erschleichen","Ein Coin, der einen anderen Coin technisch kopiert","Ein automatisiertes Trading-Programm"], correct:0, note:"Ähnliche Profilbilder und Namen wie echte Teammitglieder sind ein beliebtes Werkzeug von Betrügern."},
+  {id:"sec11", tier:"adv", cat:"Sicherheit", term:"Blindes Signieren vermeiden", q:"Warum sollte man vor dem Signieren einer Transaktion genau prüfen, was man da eigentlich freigibt?", options:["Weil manche Transaktionen weitreichende Genehmigungen enthalten können, die man auf den ersten Blick nicht erkennt","Weil das Signieren sonst technisch nicht funktioniert","Weil sonst automatisch doppelte Gebühren anfallen"], correct:0, note:"'Blind signing' ohne genaues Prüfen ist einer der häufigsten Wege, wie Wallets leergeräumt werden."},
+  {id:"sec12", tier:"adv", cat:"Sicherheit", term:"Hardware Wallet als Schutz", q:"Wie schützt eine Hardware Wallet konkret vor vielen Online-Angriffen?", options:["Der Private Key verlässt nie das physische Gerät, selbst wenn der Computer infiziert ist","Sie macht jede Transaktion automatisch kostenlos","Sie verhindert grundsätzlich jeden Kursverlust"], correct:0, note:"Selbst Malware auf dem Rechner kann den geschützten Schlüssel im Hardware-Gerät nicht direkt auslesen."},
+  {id:"sec13", tier:"adv", cat:"Sicherheit", term:"2FA bei Börsen", q:"Warum ist Zwei-Faktor-Authentifizierung (2FA) bei zentralen Börsen wichtig?", options:["Sie schützt den Account zusätzlich, selbst wenn das Passwort gestohlen wurde","Sie ersetzt vollständig die Notwendigkeit eines Passworts","Sie senkt automatisch die Handelsgebühren"], correct:0, note:"Eine zusätzliche Sicherheitsebene, die viele Kontoübernahmen verhindert."},
+  {id:"sec14", tier:"adv", cat:"Sicherheit", term:"Öffentliches WLAN Risiko", q:"Warum gilt der Zugriff auf eine Wallet über öffentliches WLAN als riskanter?", options:["Öffentliche Netzwerke können leichter für Man-in-the-Middle-Angriffe missbraucht werden","Öffentliches WLAN erhöht automatisch die Gas Fee","Wallets funktionieren in öffentlichem WLAN grundsätzlich nicht"], correct:0, note:"Kein Totalverbot, aber ein zusätzliches Risiko, das man sich bewusst machen sollte."},
+  {id:"sec15", tier:"adv", cat:"Sicherheit", term:"Cloud-Backup der Seed Phrase", q:"Warum wird ein Cloud-Backup der Seed Phrase (z.B. in einer Notiz-App) kritisch gesehen?", options:["Weil ein gehackter Cloud-Account direkten Zugriff auf die komplette Wallet geben kann","Weil Cloud-Backups automatisch öffentlich einsehbar sind","Weil Cloud-Anbieter Seed Phrases grundsätzlich blockieren"], correct:0, note:"Ein kompromittiertes E-Mail- oder Cloud-Konto wird dadurch quasi gleichbedeutend mit einer kompromittierten Wallet."},
+  {id:"sec16", tier:"adv", cat:"Sicherheit", term:"Contract-Adresse vor Kauf prüfen", q:"Warum sollte man vor jedem Kauf die exakte Contract-Adresse prüfen, statt sich nur auf den Ticker zu verlassen?", options:["Weil Betrüger gezielt Fake-Token mit identischem Ticker, aber anderer Adresse erstellen","Weil die Contract-Adresse den Kurs direkt beeinflusst","Weil ohne Prüfung keine Transaktion technisch möglich ist"], correct:0, note:"Die offizielle Adresse findet man am besten direkt über verifizierte, offizielle Kanäle des Projekts."},
+  {id:"sec17", tier:"adv", cat:"Sicherheit", term:"Clipboard Hijacker", q:"Wie funktioniert ein 'Clipboard Hijacker' (Copy-Paste-Malware)?", options:["Malware ersetzt eine kopierte Wallet-Adresse heimlich durch die Adresse des Angreifers","Sie löscht automatisch die gesamte Zwischenablage","Sie verschlüsselt alle Dateien auf dem Computer"], correct:0, note:"Deshalb empfiehlt es sich, eingefügte Adressen vor dem Senden noch einmal Zeichen für Zeichen zu prüfen."},
+  {id:"sec18", tier:"adv", cat:"Sicherheit", term:"Look-alike Token", q:"Was ist ein 'Look-alike Token'?", options:["Ein gefälschter Token mit sehr ähnlichem Namen/Ticker/Logo wie ein bekannter, echter Coin","Ein Token, der automatisch den Kurs eines anderen Coins kopiert","Ein offizielles Duplikat, das von der Original-Community genehmigt wurde"], correct:0, note:"Soll Käufer verwirren, die nur oberflächlich nach Namen oder Symbol suchen statt nach der Contract-Adresse."},
+  {id:"sec19", tier:"adv", cat:"Sicherheit", term:"SIM-Swapping", q:"Was ist 'SIM-Swapping' als Angriffsmethode?", options:["Ein Angreifer übernimmt die Telefonnummer des Opfers, um darüber Konten und 2FA-Codes zu kapern","Ein Angreifer tauscht physisch die SIM-Karte im Handy des Opfers ohne dessen Wissen aus","Ein Angreifer erstellt eine zweite, identische Wallet"], correct:0, note:"Ein Grund, warum App-basierte 2FA oft sicherer gilt als SMS-basierte 2FA."},
+  {id:"sec20", tier:"adv", cat:"Sicherheit", term:"Social Engineering", q:"Was versteht man allgemein unter 'Social Engineering'?", options:["Menschen psychologisch zu manipulieren, um an sensible Informationen oder Zugriff zu gelangen","Eine Methode, um Smart Contracts technisch zu optimieren","Ein Community-Event zur Coin-Promotion"], correct:0, note:"Die meisten erfolgreichen Krypto-Hacks basieren nicht auf reinem Code-Bruch, sondern auf menschlichen Fehlern."},
+  {id:"sec21", tier:"adv", cat:"Sicherheit", term:"Sicherheits-Checkliste vor Kauf", q:"Was gehört zu einer soliden Sicherheits-Checkliste, bevor man in einen neuen Coin investiert?", options:["U.a. Contract-Adresse prüfen, Liquidity-Lock checken, Holder-Verteilung ansehen","Nur den Namen des Coins auf X googeln","Ausschließlich auf die Marktkapitalisierung schauen"], correct:0, note:"Eine Kombination mehrerer unabhängiger Checks ist deutlich verlässlicher als ein einzelnes Kriterium."},
+  {id:"sec22", tier:"adv", cat:"Sicherheit", term:"Kleine Testtransaktion", q:"Warum senden erfahrene Nutzer vor einem großen Transfer oft erst eine kleine Testtransaktion?", options:["Um sicherzustellen, dass Adresse und Netzwerk stimmen, bevor ein größerer Betrag riskiert wird","Weil eine Testtransaktion automatisch Gebühren spart","Weil Wallets sonst technisch keine großen Beträge zulassen"], correct:0, note:"Eine kleine, günstige Vorsichtsmaßnahme, die einen teuren Tippfehler verhindern kann."},
+  {id:"sec23", tier:"adv", cat:"Sicherheit", term:"Offizielle Links nur aus verifizierten Quellen", q:"Warum ist es riskant, den Namen eines Projekts einfach zu googeln und den ersten Treffer zu öffnen?", options:["Weil bezahlte Fake-Anzeigen mit Phishing-Links oft ganz oben in den Suchergebnissen erscheinen können","Weil Google grundsätzlich keine Krypto-Ergebnisse anzeigt","Weil die Suche automatisch die Wallet verbindet"], correct:0, note:"Besser: offizielle Links über verifizierte Social-Media-Profile oder gespeicherte Lesezeichen aufrufen."},
+  {id:"sec24", tier:"adv", cat:"Sicherheit", term:"Smart Contract Audit", q:"Was bedeutet ein Smart-Contract-'Audit', und was garantiert es NICHT?", options:["Eine externe Prüfung auf bekannte Schwachstellen — sie garantiert aber keine hundertprozentige Sicherheit", "Eine staatliche Zulassung, die jedes Risiko ausschließt","Eine automatische Versicherung gegen Kursverluste"], correct:0, note:"Ein Audit senkt das Risiko, aber selbst geprüfte Contracts wurden in der Vergangenheit erfolgreich angegriffen."},
+  {id:"sec25", tier:"adv", cat:"Sicherheit", term:"Kombinierte Rug-Pull-Warnsignale", q:"Welche Kombination von Signalen gilt als besonders starkes Rug-Pull-Warnsignal?", options:["Aktive Mint Authority zusammen mit ungelockter Liquidität und anonymem Team","Ein Contract, der verifiziert und öffentlich einsehbar ist","Eine breite, gleichmäßige Holder-Verteilung"], correct:0, note:"Einzelne Warnsignale können harmlos sein — mehrere gleichzeitig deutlich seltener."},
+  {id:"sec26", tier:"adv", cat:"Sicherheit", term:"Anonymer Dev als Risikofaktor", q:"Warum gilt ein komplett anonymes Entwicklerteam als zusätzlicher Risikofaktor?", options:["Weil im Betrugsfall kaum Konsequenzen drohen, da niemand identifizierbar ist","Weil anonyme Teams gesetzlich verboten sind","Weil anonyme Teams automatisch schlechteren Code schreiben"], correct:0, note:"Nicht jedes anonyme Projekt ist unseriös — aber es fehlt eine wichtige Vertrauensebene im Vergleich zu doxxed Teams."},
+  {id:"sec27", tier:"adv", cat:"Sicherheit", term:"Unrealistische Rendite-Versprechen", q:"Warum gelten garantierte, extrem hohe Rendite-Versprechen als klassisches Warnsignal?", options:["Weil echte Marktrenditen niemals garantiert werden können und solche Versprechen typisch für Betrug sind","Weil hohe Renditen gesetzlich verboten sind","Weil sie automatisch höhere Gas Fees verursachen"], correct:0, note:"'Garantierte' Gewinne existieren an den Finanzmärkten schlicht nicht — bei Memecoins erst recht nicht."},
+  {id:"sec28", tier:"adv", cat:"Sicherheit", term:"Zeitdruck als Manipulationstaktik", q:"Warum nutzen Betrüger oft künstlichen Zeitdruck ('nur noch 5 Minuten')?", options:["Um Opfer zu schnellem, unüberlegtem Handeln zu drängen, bevor sie misstrauisch werden können","Weil Blockchain-Transaktionen technisch nur innerhalb von 5 Minuten möglich sind","Weil Zeitdruck automatisch die Gebühren senkt"], correct:0, note:"Ein bekanntes psychologisches Manipulationsmuster — bei echtem Druck lieber innehalten statt handeln."},
+  {id:"sec29", tier:"adv", cat:"Sicherheit", term:"Wallet-Trennung", q:"Warum trennen viele Trader bewusst eine 'Trading-Wallet' von einer 'Storage-Wallet'?", options:["Damit ein Vorfall bei riskanten neuen Coins nicht den gesamten langfristigen Bestand gefährdet","Weil eine Wallet technisch nur einen einzigen Coin gleichzeitig halten kann","Weil getrennte Wallets automatisch höhere Zinsen bringen"], correct:0, note:"Die Trading-Wallet enthält nur das Kapital, dessen Verlust man verkraften kann."},
+  {id:"sec30", tier:"adv", cat:"Sicherheit", term:"Reaktion nach vermutetem Hack", q:"Was ist einer der ersten sinnvollen Schritte, wenn man einen Hack oder Drain der eigenen Wallet vermutet?", options:["Verbleibende Assets so schnell wie möglich in eine neue, sichere Wallet transferieren","Abwarten und nichts unternehmen, bis sich die Lage von selbst klärt","Die alte Wallet-App neu installieren, mit derselben Seed Phrase weiterarbeiten"], correct:0, note:"Wenn die alte Seed Phrase kompromittiert ist, hilft nur eine komplett neue Wallet mit neuer Seed Phrase."},
+
+  {id:"cx1", tier:"adv", cat:"Community & X", term:"GM/GN", q:"Wofür stehen die Grüße 'GM' und 'GN' in Krypto-Communities?", options:["Good Morning und Good Night — ritualisierte Begrüßungen in der Community","Get Money und Go Now","General Market und General News"], correct:0, note:"Ein tägliches Ritual in vielen Discord- und X-Communities, oft auch von Bots automatisiert gepostet."},
+  {id:"cx2", tier:"adv", cat:"Community & X", term:"WAGMI", q:"Wofür steht 'WAGMI'?", options:["We All Gonna Make It — ein optimistischer Community-Spruch","We Are Getting More Investments","Wallet And Gas Made Instant"], correct:0, note:"Drückt kollektiven Optimismus aus, unabhängig davon, ob er sich am Ende bewahrheitet."},
+  {id:"cx3", tier:"adv", cat:"Community & X", term:"NGMI", q:"Wofür steht 'NGMI', das Gegenstück zu WAGMI?", options:["Not Gonna Make It — wird oft spöttisch für schlechte Trading-Entscheidungen genutzt","Never Going to Mint It","New Generation Market Index"], correct:0, note:"Häufig als Kommentar unter besonders schlechten Trades oder Entscheidungen zu finden."},
+  {id:"cx4", tier:"adv", cat:"Community & X", term:"Alpha (CT-Slang)", q:"Was meint man in der Crypto-Twitter-Sprache mit 'Alpha'?", options:["Wertvolle, noch nicht allgemein bekannte Information mit potenziellem Vorteil","Die erste Version eines neuen Coins","Ein Rang unter den Top-10-Coins nach Marktkapitalisierung"], correct:0, note:"'Alpha teilen' heißt, eine vielversprechende Information oder Chance mit anderen zu teilen — oder eben nicht."},
+  {id:"cx5", tier:"adv", cat:"Community & X", term:"Bezahlte Shills", q:"Was ist an bezahlten, aber nicht gekennzeichneten Shills besonders problematisch?", options:["Follower können nicht erkennen, dass die Empfehlung finanziell motiviert statt ehrlich ist","Bezahlte Shills sind technisch unmöglich umzusetzen","Sie erhöhen automatisch die Sicherheit eines Coins"], correct:0, note:"Transparente Kennzeichnung von Werbung ist in vielen Ländern inzwischen auch rechtlich vorgeschrieben."},
+  {id:"cx6", tier:"adv", cat:"Community & X", term:"Raid", q:"Was ist ein 'Raid' in der Community-Sprache?", options:["Eine koordinierte Aktion, bei der viele Community-Mitglieder gleichzeitig einen Post kommentieren/liken, um Reichweite zu pushen","Ein Hackerangriff auf eine Wallet","Ein plötzlicher Kurseinbruch"], correct:0, note:"Soll die Sichtbarkeit eines Posts algorithmisch erhöhen — wirkt aber auch leicht wie künstliches Engagement."},
+  {id:"cx7", tier:"adv", cat:"Community & X", term:"Telegram-Gruppe als Kanal", q:"Warum ist Telegram bei vielen Memecoin-Projekten der zentrale Kommunikationskanal?", options:["Wegen einfacher, schneller Gruppenkommunikation mit großer Nutzerzahl in der Krypto-Community","Weil Telegram gesetzlich für Krypto-Projekte vorgeschrieben ist","Weil Telegram automatisch Wallets erstellt"], correct:0, note:"Viele wichtige Ankündigungen und Diskussionen laufen dort ab — aber auch viele Betrugsversuche."},
+  {id:"cx8", tier:"adv", cat:"Community & X", term:"Discord-Rollen", q:"Wofür werden 'Rollen' in Discord-Servern von Krypto-Projekten oft genutzt?", options:["Um Nutzern je nach Status (z.B. Holder-Menge, Aktivität) unterschiedliche Rechte/Kanäle freizuschalten","Um automatisch Wallets zu verbinden","Um den Kurs eines Coins zu beeinflussen"], correct:0, note:"Z.B. exklusive Alpha-Kanäle nur für nachgewiesene Holder eines bestimmten Coins."},
+  {id:"cx9", tier:"adv", cat:"Community & X", term:"Trending-Liste", q:"Warum ist es für ein Projekt oft sehr wertvoll, auf einer Trending-Liste (z.B. bei DEX Screener) zu erscheinen?", options:["Weil es zusätzliche, organische Sichtbarkeit und neue Käufer bringen kann","Weil Trending-Listen den Contract automatisch renounced machen","Weil es die Buy/Sell Tax automatisch senkt"], correct:0, note:"Manche Projekte kaufen sich gezielt Volumen ein, nur um in solche Listen zu gelangen."},
+  {id:"cx10", tier:"adv", cat:"Community & X", term:"Alpha-Gruppe", q:"Was ist eine 'Alpha-Gruppe' im Trading-Kontext?", options:["Eine (oft kostenpflichtige) Community, die frühzeitig Coin-Ideen oder Insider-Infos teilt","Eine offizielle Regulierungsbehörde für Krypto","Eine Gruppe, die ausschließlich Bitcoin bespricht"], correct:0, note:"Qualität schwankt enorm — manche liefern echten Mehrwert, andere sind reine Abo-Fallen ohne echten Vorteil."},
+
+  {id:"cx11", tier:"pro", cat:"Community & X", term:"CT als Kulturbegriff", q:"Was meint man mit 'CT' als eigenem Kulturbegriff?", options:["Die spezifische Sprache, Memes und sozialen Dynamiken der Krypto-Community auf X", "Eine offizielle Abkürzung für 'Crypto Token'","Eine Kurzform für 'Central Trading'"], correct:0, note:"CT hat eigene Insider-Witze, Sprachcodes und eine sehr schnelllebige Aufmerksamkeitsökonomie."},
+  {id:"cx12", tier:"pro", cat:"Community & X", term:"Anon-Account-Kultur", q:"Warum ist Pseudonymität (Anon-Accounts) in CT so weit verbreitet und akzeptiert?", options:["Viele erfolgreiche Trader/Entwickler bevorzugen aus Sicherheits- und Privatsphäregründen, anonym zu bleiben","Anonyme Accounts sind auf X technisch gar nicht möglich","Nur Betrüger nutzen anonyme Accounts"], correct:0, note:"Anonymität schützt vor gezielten Angriffen auf die reale Identität, macht Vertrauensbewertung aber auch schwerer."},
+  {id:"cx13", tier:"pro", cat:"Community & X", term:"PFP-Kultur", q:"Was bedeutet 'PFP-Kultur' in Krypto-Communities?", options:["Das Profilbild (oft ein NFT) wird als Ausdruck von Identität und Zugehörigkeit zu einer Community genutzt","PFP steht für eine besondere Form von Stop-Loss-Order","PFP bezeichnet eine staatliche Prüfung von Projekten"], correct:0, note:"Ein gemeinsames PFP-Set signalisiert oft Zugehörigkeit zu einer bestimmten NFT- oder Coin-Community."},
+  {id:"cx14", tier:"pro", cat:"Community & X", term:"Spaces", q:"Was sind 'Spaces' auf X?", options:["Live-Audio-Räume, in denen Nutzer in Echtzeit über Themen wie neue Coins diskutieren können","Ein Speicherort für gespeicherte Screenshots","Ein Bereich für private Nachrichten"], correct:0, note:"Beliebtes Format, um Projekte live vorzustellen oder aktuelle Marktlagen zu diskutieren."},
+  {id:"cx15", tier:"pro", cat:"Community & X", term:"Sponsored-Post-Kennzeichnung", q:"Warum ist die klare Kennzeichnung bezahlter Werbung für Coins wichtig?", options:["Damit Follower die finanzielle Motivation hinter einer Empfehlung einschätzen können","Weil unmarkierte Werbung automatisch illegal Gewinne generiert","Weil sie den Coin-Preis direkt beeinflusst"], correct:0, note:"In vielen Ländern inzwischen auch gesetzlich vorgeschrieben, nicht nur eine Frage der Fairness."},
+  {id:"cx16", tier:"pro", cat:"Community & X", term:"Engagement Farming", q:"Was ist 'Engagement Farming'?", options:["Künstlich Likes, Kommentare oder Follower zu generieren, um Reichweite/Vertrauen vorzutäuschen","Ein legitimes Yield-Farming-Protokoll auf X","Ein Feature, das Follower automatisch bezahlt"], correct:0, note:"Bot-Netzwerke oder bezahlte Klickfarmen sorgen für scheinbar organische, aber künstliche Interaktion."},
+  {id:"cx17", tier:"pro", cat:"Community & X", term:"Quote-Tweet-Strategie", q:"Warum nutzen Projekte gezielt Quote-Tweets zur Verbreitung von Ankündigungen?", options:["Weil Quote-Tweets zusätzliche Reichweite über die Follower des Kommentierenden schaffen","Weil ein Quote-Tweet automatisch den Kurs erhöht","Weil ein Quote-Tweet die Contract-Adresse verifiziert"], correct:0, note:"Bekannte Accounts, die einen Post quoten, bringen ihn oft vor ein deutlich größeres Publikum."},
+  {id:"cx18", tier:"pro", cat:"Community & X", term:"Community Notes", q:"Was ist die Funktion von 'Community Notes' auf X?", options:["Ein Faktencheck-Feature, bei dem Nutzer gemeinsam Kontext zu potenziell irreführenden Posts ergänzen können","Ein Bereich nur für offizielle Team-Ankündigungen","Ein automatisches Übersetzungstool"], correct:0, note:"Hat sich auch im Krypto-Bereich als nützliches Werkzeug gegen übertriebenes Marketing oder FUD etabliert."},
+  {id:"cx19", tier:"pro", cat:"Community & X", term:"Rechtliche Grauzone bei Coin-Promotion", q:"Warum bewegen sich manche Influencer mit unmarkierter Coin-Promotion in einer rechtlichen Grauzone?", options:["Weil viele Länder inzwischen Transparenzpflichten für bezahlte Finanzwerbung haben","Weil Coin-Promotion grundsätzlich weltweit verboten ist","Weil nur registrierte Banken werben dürfen"], correct:0, note:"Es gab bereits reale, öffentlich bekannte Fälle von rechtlichen Konsequenzen für unmarkierte Promotion."},
+  {id:"cx20", tier:"pro", cat:"Community & X", term:"Sentiment-Analyse-Tools", q:"Wofür werden Tools wie 'LunarCrush' im Profi-Trading genutzt?", options:["Um die allgemeine Social-Media-Stimmung rund um einen Coin quantitativ zu messen","Um automatisch neue Coins zu erstellen","Um Wallets miteinander zu verbinden"], correct:0, note:"Ergänzt Chart- und On-Chain-Daten um eine zusätzliche Perspektive: wie spricht die Community gerade über einen Coin?"},
+  {id:"cx21", tier:"pro", cat:"Community & X", term:"Koordiniertes inauthentisches Verhalten", q:"Was beschreibt der Begriff 'Coordinated Inauthentic Behavior'?", options:["Ein Netzwerk aus abgesprochenen Fake- oder Bot-Accounts, die gemeinsam Stimmung oder Reichweite vortäuschen","Eine offizielle Marketing-Kampagne mit transparenter Kennzeichnung","Ein technisches Feature zur Wallet-Absicherung"], correct:0, note:"Plattformen wie X versuchen, solche Netzwerke aktiv zu erkennen und einzuschränken."},
+  {id:"cx22", tier:"pro", cat:"Community & X", term:"Micro- vs Makro-Influencer", q:"Warum setzen manche Memecoin-Projekte gezielt auf viele Micro-Influencer statt auf wenige große Namen?", options:["Weil kleinere, thematisch fokussierte Accounts oft glaubwürdiger und günstiger wirken, in Summe aber große Reichweite erzeugen","Weil Micro-Influencer gesetzlich bevorzugt werden","Weil große Accounts grundsätzlich keine Krypto bewerben dürfen"], correct:0, note:"Eine verbreitete Marketing-Taktik, die auf Streuung und wahrgenommene Authentizität statt auf einen einzigen großen Namen setzt."},
+  {id:"cx23", tier:"pro", cat:"Community & X", term:"Community Takeover", q:"Was ist ein 'Community Takeover' bei einem Memecoin?", options:["Die verbliebene Community übernimmt selbst die Führung eines Projekts, nachdem das ursprüngliche Team verschwunden ist","Ein Hacker übernimmt komplett den Contract","Eine Börse übernimmt automatisch das Listing"], correct:0, note:"Manchmal gelingt es einer engagierten Community sogar, einen scheinbar toten Coin wiederzubeleben."},
+  {id:"cx24", tier:"pro", cat:"Community & X", term:"Meme als Marketing", q:"Warum sind Memes ein so effektives Marketing-Werkzeug für neue Coins?", options:["Sie sind leicht teilbar, emotional ansprechend und verbreiten sich oft organisch viral","Memes sind gesetzlich vorgeschrieben für jeden Coin-Launch","Memes garantieren automatisch einen steigenden Kurs"], correct:0, note:"Ein gutes Meme kann kostenlos mehr Reichweite erzeugen als eine teure klassische Werbekampagne."},
+  {id:"cx25", tier:"pro", cat:"Community & X", term:"Viral Loop", q:"Was beschreibt ein 'Viral Loop' im Community-Marketing?", options:["Ein sich selbst verstärkender Kreislauf, bei dem geteilter Content neue Nutzer bringt, die wiederum selbst teilen","Ein technischer Fehler, der eine Transaktion endlos wiederholt","Ein automatisiertes Handelsprogramm"], correct:0, note:"Funktioniert am besten mit Content, der ohne großen Aufwand leicht weiterverbreitet werden kann."},
+  {id:"cx26", tier:"pro", cat:"Community & X", term:"Narrative-Building", q:"Was bedeutet kollektives 'Narrative-Building' durch eine Community?", options:["Die Community entwickelt und verbreitet gemeinsam eine Geschichte/Bedeutung rund um einen Coin","Ein einzelner Entwickler schreibt allein das komplette Whitepaper","Ein Coin bekommt automatisch eine neue Blockchain zugewiesen"], correct:0, note:"Starke, gemeinsam getragene Narrative können einem Coin eine Identität geben, die über reine Zahlen hinausgeht."},
+  {id:"cx27", tier:"pro", cat:"Community & X", term:"Cross-Posting-Strategie", q:"Warum verbreiten Projekte Inhalte oft gleichzeitig auf TikTok, X und Telegram?", options:["Um unterschiedliche Zielgruppen auf verschiedenen Plattformen parallel zu erreichen","Weil eine einzelne Plattform gesetzlich nicht ausreicht","Weil Cross-Posting automatisch die Liquidität erhöht"], correct:0, note:"Jede Plattform hat ihre eigene Zielgruppe und Dynamik — Streuung erhöht die Gesamtreichweite."},
+  {id:"cx28", tier:"pro", cat:"Community & X", term:"Bot-Erkennung in Kommentaren", q:"Woran erkennt man häufig Bot-Kommentare unter einem Krypto-Post?", options:["Sehr generische, wiederholte Kommentare von Accounts ohne echte Historie oder Profilbild","Bots kommentieren ausschließlich nachts","Bots nutzen immer verifizierte Accounts"], correct:0, note:"Massenhafte, inhaltsleere Kommentare sind ein klassisches Zeichen für künstlich erzeugtes Engagement."},
+  {id:"cx29", tier:"pro", cat:"Community & X", term:"Community-Vertrauen als Soft Metric", q:"Warum wird 'Community-Vertrauen' manchmal als 'Soft Metric' neben harten Kennzahlen wie Volumen betrachtet?", options:["Weil es schwer messbar, aber trotzdem einflussreich für die langfristige Stabilität eines Projekts ist","Weil es die einzige Kennzahl ist, die wirklich zählt","Weil es direkt in der Marktkapitalisierung enthalten ist"], correct:0, note:"Eine loyale, aktive Community kann ein Projekt auch durch schwierige Marktphasen tragen."},
+  {id:"cx30", tier:"pro", cat:"Community & X", term:"Track Record eines KOL", q:"Warum lohnt sich ein Blick auf den 'Track Record' (die bisherige Bilanz) eines Krypto-Influencers?", options:["Um einzuschätzen, ob seine bisherigen Empfehlungen der Community eher genutzt oder geschadet haben","Weil der Track Record automatisch die Steuerpflicht bestimmt","Weil nur Influencer mit Track Record überhaupt posten dürfen"], correct:0, note:"Manche KOLs haben eine nachvollziehbare Historie erfolgreicher Calls — andere eine Historie voller Rug Pulls, die sie beworben haben."},
+
+  {id:"hi1", tier:"pro", cat:"Geschichte", term:"Bitcoin-Whitepaper", q:"Wann veröffentlichte Satoshi Nakamoto das Bitcoin-Whitepaper?", options:["2008","2013","1999"], correct:0, note:"Das Whitepaper 'Bitcoin: A Peer-to-Peer Electronic Cash System' legte den Grundstein für alles, was danach kam."},
+  {id:"hi2", tier:"pro", cat:"Geschichte", term:"Bitcoin Genesis Block", q:"Wann wurde der Bitcoin-Genesis-Block (der allererste Block) erzeugt?", options:["Januar 2009","Januar 2013","Januar 2017"], correct:0, note:"Der Start des tatsächlichen Bitcoin-Netzwerks, wenige Monate nach dem Whitepaper."},
+  {id:"hi3", tier:"pro", cat:"Geschichte", term:"Bitcoin-Pizza-Kauf", q:"Wofür ist der 22. Mai (Bitcoin Pizza Day) bekannt?", options:["Für den ersten bekannten realen Kauf mit Bitcoin — zwei Pizzen für 10.000 BTC","Für den Tag, an dem Bitcoin erstmals 1 US-Dollar wert war","Für den offiziellen Start von Ethereum"], correct:0, note:"Aus heutiger Sicht eine der teuersten Pizzen der Geschichte — ein bis heute gefeiertes Krypto-Datum."},
+  {id:"hi4", tier:"pro", cat:"Geschichte", term:"Dogecoin-Gründung", q:"Wann und von wem wurde Dogecoin gegründet?", options:["2013, von Billy Markus und Jackson Palmer","2017, von Vitalik Buterin","2020, von einem anonymen Team namens Ryoshi"], correct:0, note:"Ursprünglich als Scherz auf den damaligen Krypto-Hype gedacht — wurde später trotzdem zum bekanntesten Memecoin."},
+  {id:"hi5", tier:"pro", cat:"Geschichte", term:"Dogecoin-Ursprung", q:"Worauf bezieht sich das Maskottchen von Dogecoin ursprünglich?", options:["Auf ein bekanntes Shiba-Inu-Internet-Meme ('Doge')","Auf ein offizielles Bitcoin-Logo","Auf ein Meme aus einem Videospiel"], correct:0, note:"Das 'Doge'-Meme mit dem Shiba Inu war schon vor dem Coin selbst viral im Internet unterwegs."},
+  {id:"hi6", tier:"pro", cat:"Geschichte", term:"Ethereum-Launch", q:"Wann ging Ethereum, initiiert von Vitalik Buterin, live?", options:["2015","2010","2021"], correct:0, note:"Ethereum brachte Smart Contracts einem breiten Publikum und wurde zur Basis für unzählige spätere Projekte."},
+  {id:"hi7", tier:"pro", cat:"Geschichte", term:"The DAO Hack", q:"Was war 'The DAO Hack' im Jahr 2016?", options:["Ein Angriff, bei dem ein Fehler in einem Smart Contract ausgenutzt wurde, um Millionenwerte an Ether abzuziehen","Ein Hack einer zentralen Bitcoin-Börse","Der erste bekannte Rug Pull eines Memecoins"], correct:0, note:"Führte letztlich zur Aufspaltung von Ethereum in Ethereum (ETH) und Ethereum Classic (ETC)."},
+  {id:"hi8", tier:"pro", cat:"Geschichte", term:"ICO-Boom 2017", q:"Was kennzeichnete den 'ICO-Boom' im Jahr 2017?", options:["Eine Welle neuer Projekte, die über Initial Coin Offerings Kapital von Anlegern einsammelten","Der erste offizielle Bitcoin-ETF wurde zugelassen","Solana wurde als Netzwerk gestartet"], correct:0, note:"Viele ICOs stellten sich später als wertlos oder betrügerisch heraus — eine wichtige Lehre für spätere Marktzyklen."},
+  {id:"hi9", tier:"pro", cat:"Geschichte", term:"CryptoPunks", q:"Wofür sind die 'CryptoPunks' aus dem Jahr 2017 bekannt?", options:["Als eines der ersten bekannten NFT-Projekte überhaupt","Als der erste erfolgreiche Memecoin","Als erste dezentrale dApp-Börse"], correct:0, note:"Prägten den späteren NFT-Boom entscheidend mit, obwohl der Begriff 'NFT' damals noch kaum bekannt war."},
+  {id:"hi10", tier:"pro", cat:"Geschichte", term:"Shiba Inu Launch", q:"Wann wurde Shiba Inu (SHIB) gestartet, und von wem?", options:["2020, von einer pseudonymen Person/Gruppe namens 'Ryoshi'","2013, gemeinsam mit Dogecoin","2023, kurz nach pump.fun"], correct:0, note:"Wurde bewusst als 'Dogecoin-Killer' positioniert und explizit von einer anonymen Person gestartet."},
+  {id:"hi11", tier:"pro", cat:"Geschichte", term:"DeFi Summer", q:"Was war der 'DeFi Summer' 2020?", options:["Eine Phase stark wachsender dezentraler Finanzprotokolle mit hohem Kapitalzufluss und Yield-Farming-Hype","Der offizielle Start des Ethereum-Netzwerks","Eine gesetzliche Regulierung, die DeFi weltweit verbot"], correct:0, note:"Begriffe wie Liquidity Mining und Yield Farming wurden in dieser Phase erstmals massentauglich."},
+  {id:"hi12", tier:"pro", cat:"Geschichte", term:"Elon Musk und Dogecoin", q:"Wofür ist das Zusammenspiel von Elon Musk und Dogecoin bekannt geworden?", options:["Seine öffentlichen Tweets über DOGE lösten wiederholt starke Kursbewegungen aus","Er war einer der offiziellen Gründer von Dogecoin","Er verbot Dogecoin auf seiner eigenen Plattform"], correct:0, note:"Ein prägnantes Beispiel dafür, wie stark Social-Media-Einfluss den Kurs eines Memecoins bewegen kann."},
+  {id:"hi13", tier:"pro", cat:"Geschichte", term:"NFT-Boom 2021", q:"Was kennzeichnete den großen NFT-Boom im Jahr 2021?", options:["Explodierende Preise und massives Mainstream-Interesse an digitalen Sammelobjekten","Der erste erfolgreiche Solana-Memecoin-Launch","Das Verbot von Smart Contracts in den USA"], correct:0, note:"Prominente Kollektionen erzielten damals Rekordpreise — gefolgt von einem deutlichen Abschwung danach."},
+  {id:"hi14", tier:"pro", cat:"Geschichte", term:"Terra/Luna-Kollaps", q:"Was geschah beim Terra/Luna-Kollaps im Mai 2022?", options:["Der algorithmische Stablecoin UST verlor seine Dollar-Bindung, was zum Zusammenbruch des gesamten Ökosystems führte","Bitcoin verlor seine gesamte Marktkapitalisierung","Solana stellte für immer den Betrieb ein"], correct:0, note:"Eines der größten Krypto-Kollapse überhaupt, mit enormen Auswirkungen auf den gesamten Markt."},
+  {id:"hi15", tier:"pro", cat:"Geschichte", term:"FTX-Kollaps", q:"Was geschah beim FTX-Kollaps im November 2022?", options:["Eine der damals größten Krypto-Börsen brach durch Missmanagement und Missbrauch von Kundengeldern zusammen","FTX wurde erfolgreich an der Börse gelistet","FTX war die erste Börse, die einen Memecoin launchte"], correct:0, note:"Erschütterte das Vertrauen in zentrale Börsen weltweit und führte zu strengeren regulatorischen Diskussionen."},
+  {id:"hi16", tier:"pro", cat:"Geschichte", term:"Bonk-Airdrop", q:"Wofür ist der Bonk-Airdrop im Dezember 2022 bekannt?", options:["Als einer der ersten großen Memecoin-Airdrops direkt an die Solana-Community, in einer schwierigen Marktphase für Solana","Als erster Airdrop überhaupt in der Krypto-Geschichte","Als gescheiterter Betrugsversuch"], correct:0, note:"Half spürbar, die Stimmung im Solana-Ökosystem nach einer schwierigen Phase wieder zu beleben."},
+  {id:"hi17", tier:"pro", cat:"Geschichte", term:"pump.fun Launch", q:"Wann startete die Plattform pump.fun, die den Solana-Memecoin-Boom entscheidend antrieb?", options:["2024","2018","2011"], correct:0, note:"Machte das Launchen eines eigenen Memecoins auf Solana so einfach wie nie zuvor und beschleunigte die Launch-Flut enorm."},
+  {id:"hi18", tier:"pro", cat:"Geschichte", term:"dogwifhat (WIF)", q:"Was ist an dogwifhat (WIF) bemerkenswert?", options:["Ein Solana-Memecoin, der 2023/24 ohne klassische Utility auf eine Milliarden-Bewertung stieg","Der erste offizielle Ethereum-Layer-2-Token","Ein staatlich reguliertes Stablecoin-Projekt"], correct:0, note:"Ein oft zitiertes Beispiel dafür, wie reine Meme-Kraft und Community enorme Bewertungen erreichen können."},
+  {id:"hi19", tier:"pro", cat:"Geschichte", term:"Pepe Coin", q:"Auf welcher Chain startete der Pepe-Coin im Jahr 2023 zunächst durch?", options:["Ethereum","Solana","Bitcoin"], correct:0, note:"Basierend auf dem bekannten Pepe-the-Frog-Internet-Meme, mit enormem viralen Hype nach dem Launch."},
+  {id:"hi20", tier:"pro", cat:"Geschichte", term:"Bitcoin Spot-ETF", q:"Was geschah im Januar 2024 in den USA in Bezug auf Bitcoin?", options:["Die ersten Bitcoin-Spot-ETFs wurden von der SEC zugelassen","Bitcoin wurde in den USA komplett verboten","Bitcoin fusionierte technisch mit Ethereum"], correct:0, note:"Ein historischer Schritt, der institutionellen Anlegern einen deutlich einfacheren Zugang zu Bitcoin ermöglichte."},
+
+  {id:"pf1", tier:"pro", cat:"Profi", term:"MEV-Grundtypen", q:"Welche drei Muster gelten als die klassischen Haupttypen von MEV?", options:["Front-Running/Sandwich, Arbitrage und Liquidationen","Airdrops, Presales und Vesting","Staking, Mining und Burning"], correct:0, note:"Alle drei nutzen die Möglichkeit aus, Transaktionen innerhalb eines Blocks gezielt zu ordnen oder einzufügen."},
+  {id:"pf2", tier:"pro", cat:"Profi", term:"DEX-Arbitrage", q:"Wie funktioniert klassische Arbitrage zwischen zwei DEX-Pools?", options:["Man kauft dort, wo ein Token gerade günstiger ist, und verkauft gleichzeitig dort, wo er teurer ist","Man wartet einfach ab, bis sich Preise von selbst angleichen","Man kann nur auf einer einzigen DEX gleichzeitig arbitrieren"], correct:0, note:"Diese Preisunterschiede zwischen Pools werden in der Praxis meist in Sekundenbruchteilen von Bots ausgenutzt."},
+  {id:"pf3", tier:"pro", cat:"Profi", term:"Flash Loan", q:"Was ist ein 'Flash Loan'?", options:["Ein Kredit ohne Sicherheiten, der innerhalb derselben Transaktion aufgenommen und zurückgezahlt werden muss","Ein extrem schnelles, unwiderrufliches Blockchain-Update","Ein spezieller Kredit, den nur Börsen vergeben dürfen"], correct:0, note:"Wird die Rückzahlung nicht in derselben Transaktion sichergestellt, scheitert die gesamte Transaktion automatisch."},
+  {id:"pf4", tier:"pro", cat:"Profi", term:"JIT Liquidity", q:"Was bedeutet 'Just-in-Time Liquidity' (JIT)?", options:["Liquidität wird unmittelbar vor einer großen Order bereitgestellt und direkt danach wieder entzogen, um Gebühren abzugreifen","Liquidität, die dauerhaft und unveränderlich in einem Pool bleibt","Ein Feature, das automatisch Liquidität sperrt"], correct:0, note:"Eine fortgeschrittene MEV-Strategie, die vor allem in konzentrierten Liquiditätspools relevant ist."},
+  {id:"pf5", tier:"pro", cat:"Profi", term:"Concentrated Liquidity", q:"Was ist das Grundprinzip von 'Concentrated Liquidity' (z.B. bei Orca Whirlpools)?", options:["Liquiditätsanbieter können ihr Kapital gezielt auf bestimmte Preisspannen konzentrieren statt auf den gesamten Preisbereich zu verteilen","Alle Liquidität muss zwingend auf den gesamten möglichen Preisbereich verteilt werden","Liquidität kann nur von einer einzigen Person bereitgestellt werden"], correct:0, note:"Erhöht die Kapitaleffizienz deutlich, erhöht aber auch das Risiko, wenn der Preis die gewählte Spanne verlässt."},
+  {id:"pf6", tier:"pro", cat:"Profi", term:"Constant Product Formula", q:"Welche Formel liegt dem klassischen AMM-Preismechanismus zugrunde?", options:["x mal y = k (Constant Product)","x plus y = 100","x geteilt durch y = Preis fix"], correct:0, note:"Je mehr von einem Asset gekauft wird, desto knapper und damit teurer wird es relativ zum anderen Asset im Pool."},
+  {id:"pf7", tier:"pro", cat:"Profi", term:"Price Impact Berechnung", q:"Wovon hängt der 'Price Impact' eines Trades bei einem AMM-Pool hauptsächlich ab?", options:["Von der Größe des Trades im Verhältnis zur Tiefe (Liquidität) des Pools","Ausschließlich von der Tageszeit des Trades","Von der Anzahl der Follower des Projekts"], correct:0, note:"Derselbe Trade kann in einem tiefen Pool kaum Auswirkung haben, in einem dünnen Pool aber den Preis massiv bewegen."},
+  {id:"pf8", tier:"pro", cat:"Profi", term:"Private RPC", q:"Warum nutzen manche Trader private statt öffentliche RPC-Verbindungen für sensible Transaktionen?", options:["Um Transaktionen vor dem öffentlichen Mempool zu verbergen und so Front-Running zu erschweren","Weil private RPCs komplett kostenlos sind","Weil private RPCs automatisch bessere Preise garantieren"], correct:0, note:"Ein zentrales Werkzeug im Wettrüsten zwischen Tradern und MEV-Bots."},
+  {id:"pf9", tier:"pro", cat:"Profi", term:"Jito Block Engine", q:"Welche Rolle spielt die 'Jito Block Engine' im Solana-MEV-Ökosystem?", options:["Sie ermöglicht es, gebündelte Transaktionen (Bundles) gezielt und atomar an Validatoren weiterzugeben","Sie ist eine eigenständige, konkurrierende Blockchain zu Solana","Sie ersetzt komplett die Notwendigkeit von Wallets"], correct:0, note:"Ein zentraler Baustein der professionellen MEV- und Sniping-Infrastruktur auf Solana."},
+  {id:"pf10", tier:"pro", cat:"Profi", term:"Bundler-Service technisch", q:"Wie funktioniert ein Bundler-Service technisch, unabhängig von seiner missbräuchlichen Nutzung für Insider-Launches?", options:["Er fasst mehrere Transaktionen zu einer atomaren Einheit zusammen, die entweder komplett oder gar nicht ausgeführt wird","Er verschlüsselt automatisch alle Wallet-Adressen","Er storniert automatisch fehlgeschlagene Einzeltransaktionen ohne Auswirkung auf andere"], correct:0, note:"Dieselbe Technik kann legitim (z.B. für komplexe DeFi-Aktionen) oder missbräuchlich (koordinierte Insider-Käufe) genutzt werden."},
+  {id:"pf11", tier:"pro", cat:"Profi", term:"Wallet-Clustering-Forensik", q:"Welche technische Methode nutzen Analyseplattformen häufig, um verbundene Wallets zu identifizieren?", options:["Sie analysieren gemeinsame Finanzierungsquellen, ähnliche Handelsmuster und Transferbeziehungen zwischen Adressen","Sie fragen einfach direkt bei den Wallet-Besitzern nach","Sie verlassen sich ausschließlich auf öffentliche Selbstauskünfte"], correct:0, note:"Mit genug Datenpunkten lassen sich auch bewusst getrennt wirkende Wallets oft demselben Akteur zuordnen."},
+  {id:"pf12", tier:"pro", cat:"Profi", term:"Professionelle Wallet-Labels", q:"Wie nutzen professionelle Trader Wallet-Labels von Plattformen wie Nansen oder Arkham konkret?", options:["Um gezielt die Bewegungen bekannter, erfolgreicher oder einflussreicher Wallets zu verfolgen und darauf zu reagieren","Um automatisch alle Steuern zu berechnen","Um neue Wallets kostenlos zu erstellen"], correct:0, note:"Ein zentraler Baustein professioneller On-Chain-Strategien, oft kombiniert mit eigenen Echtzeit-Alerts."},
+  {id:"pf13", tier:"pro", cat:"Profi", term:"Smart-Contract-Audit-Ablauf", q:"Was passiert typischerweise NICHT durch einen einzelnen Smart-Contract-Audit?", options:["Eine hundertprozentige Garantie, dass der Contract niemals gehackt werden kann","Eine systematische Prüfung auf bekannte, häufige Schwachstellen","Ein schriftlicher Bericht über gefundene Probleme"], correct:0, note:"Auch mehrfach geprüfte Contracts wurden in der Vergangenheit erfolgreich angegriffen — Audits senken das Risiko, eliminieren es aber nicht."},
+  {id:"pf14", tier:"pro", cat:"Profi", term:"Reentrancy-Angriff", q:"Was ist ein 'Reentrancy'-Angriff auf einen Smart Contract im Grundprinzip?", options:["Ein Contract wird während einer noch laufenden Funktion erneut aufgerufen, bevor der interne Zustand korrekt aktualisiert wurde","Ein Angreifer erstellt einfach eine zweite, identische Wallet","Ein Angreifer ändert nachträglich einen bereits bestätigten Block"], correct:0, note:"Eine der bekanntesten Schwachstellenklassen in der Smart-Contract-Geschichte, u.a. Ursache des DAO-Hacks."},
+  {id:"pf15", tier:"pro", cat:"Profi", term:"Timelock", q:"Wofür wird ein 'Timelock' in Governance-Systemen genutzt?", options:["Um eine erzwungene Wartezeit zwischen einer beschlossenen Änderung und ihrer tatsächlichen Ausführung einzubauen","Um Wallets nach einer bestimmten Zeit automatisch zu löschen","Um Trading-Gebühren zeitlich zu staffeln"], correct:0, note:"Gibt der Community Zeit, auf eine geplante, potenziell riskante Änderung zu reagieren, bevor sie greift."},
+  {id:"pf16", tier:"pro", cat:"Profi", term:"Governance-Token", q:"Was ermöglicht ein 'Governance-Token' typischerweise?", options:["Stimmrecht bei Entscheidungen über die Weiterentwicklung eines Protokolls","Automatisch garantierte tägliche Auszahlungen","Kostenlosen Zugang zu jedem beliebigen DEX"], correct:0, note:"Je mehr Governance-Token eine Wallet hält, desto mehr Stimmgewicht hat sie meist bei Abstimmungen."},
+  {id:"pf17", tier:"pro", cat:"Profi", term:"veTokenomics", q:"Was ist das Grundprinzip von 'veTokenomics' (vote-escrowed Tokenomics)?", options:["Nutzer sperren Token für einen bestimmten Zeitraum und erhalten dafür mehr Stimmrecht und/oder höhere Belohnungen","Token verlieren automatisch an Wert, je länger man sie hält","Ve-Token können niemals wieder entsperrt werden"], correct:0, note:"Soll langfristiges Engagement stärker belohnen als kurzfristiges Spekulieren."},
+  {id:"pf18", tier:"pro", cat:"Profi", term:"Yield-Farming-Risiken", q:"Was ist ein zentrales Risiko beim Yield Farming, unabhängig von Impermanent Loss?", options:["Das genutzte Protokoll selbst kann gehackt werden oder scheitern, wodurch das eingesetzte Kapital verloren geht","Yield Farming ist grundsätzlich komplett risikofrei","Yield Farming funktioniert nur mit Bitcoin"], correct:0, note:"Hohe angebotene Renditen gehen bei unbekannten oder ungeprüften Protokollen oft mit entsprechend hohem Risiko einher."},
+  {id:"pf19", tier:"pro", cat:"Profi", term:"Protocol-Owned Liquidity", q:"Was ist 'Protocol-Owned Liquidity' (POL)?", options:["Ein Protokoll besitzt und kontrolliert seine eigene Liquidität, statt vollständig auf externe Liquiditätsanbieter angewiesen zu sein","Liquidität, die ausschließlich von einer zentralen Börse bereitgestellt wird","Ein anderer Name für eine gesperrte Dev-Wallet"], correct:0, note:"Soll die Abhängigkeit von externen, jederzeit abziehbaren Liquiditätsanbietern reduzieren."},
+  {id:"pf20", tier:"pro", cat:"Profi", term:"Token-Unlock-Cliff", q:"Wie wirkt sich ein bevorstehender großer Token-Unlock (Cliff) häufig auf den Kurs aus?", options:["Der Markt preist oft schon im Vorfeld zusätzlichen Verkaufsdruck ein, was den Kurs belasten kann","Ein Unlock hat grundsätzlich niemals Einfluss auf den Kurs","Ein Unlock erhöht automatisch den Marktwert"], correct:0, note:"Größere Unlocks werden von Analysten häufig im Voraus im Kalender vermerkt und beobachtet."},
+  {id:"pf21", tier:"pro", cat:"Profi", term:"Vesting-Schedule-Analyse", q:"Was prüfen Profis konkret bei der Analyse eines Vesting-Schedules?", options:["Wann und wie viele Token von Team/Investoren stufenweise freigegeben werden und wie sich das auf die Supply auswirkt","Nur, ob überhaupt ein Vesting existiert, ohne Details zu Timing oder Menge","Ausschließlich den Namen des Vesting-Anbieters"], correct:0, note:"Ein steiler Unlock-Zeitpunkt mit großer Menge gilt als deutlich riskanter als ein langsamer, linearer Verlauf."},
+  {id:"pf22", tier:"pro", cat:"Profi", term:"Regulatorische Verfolgung", q:"Was verdeutlichen bekannte SEC-Verfahren gegen Marktmanipulation im Krypto-Bereich?", options:["Dass auch scheinbar dezentrale Märkte zunehmend regulatorischer Aufsicht unterliegen können","Dass Kryptowährungen weltweit vollständig unreguliert bleiben werden","Dass nur physische Wertpapiere überhaupt reguliert werden können"], correct:0, note:"Die regulatorische Lage entwickelt sich international und länderspezifisch weiterhin dynamisch."},
+  {id:"pf23", tier:"pro", cat:"Profi", term:"MiCA", q:"Wofür steht die EU-Regulierung 'MiCA'?", options:["Markets in Crypto-Assets — ein einheitlicher Rechtsrahmen für Krypto-Assets in der EU","Money in Crypto Accounts — eine Bankenrichtlinie","Mining in Crypto Applications — eine technische Norm"], correct:0, note:"Soll europaweit einheitlichere Regeln für Emittenten und Dienstleister im Krypto-Bereich schaffen."},
+  {id:"pf24", tier:"pro", cat:"Profi", term:"Stablecoin-Depeg-Risiko", q:"Was bedeutet ein 'Depeg' bei einem Stablecoin?", options:["Der Coin verliert vorübergehend oder dauerhaft seine feste Wertbindung, z.B. an den US-Dollar","Der Coin wird automatisch verbrannt","Der Coin wechselt die zugrunde liegende Blockchain"], correct:0, note:"Der Terra/Luna-Kollaps 2022 ist das bekannteste Beispiel für einen katastrophalen Depeg."},
+  {id:"pf25", tier:"pro", cat:"Profi", term:"Cross-Chain-Bridge-Exploit", q:"Warum gelten Cross-Chain-Bridges als besonders attraktives Angriffsziel?", options:["Weil dort oft sehr hohe Werte gebündelt gesperrt sind und die Technik komplexer als bei einzelnen Chains ist","Weil Bridges technisch niemals angegriffen werden können","Weil Bridges ausschließlich von Privatpersonen betrieben werden"], correct:0, note:"Mehrere der größten Krypto-Hacks der Geschichte betrafen genau solche Bridge-Protokolle."},
+  {id:"pf26", tier:"pro", cat:"Profi", term:"Oracle-Manipulation", q:"Was ist eine 'Oracle-Manipulation'?", options:["Ein Angriff, der gezielt falsche Preisdaten in ein Protokoll einspeist, um daraus finanziellen Vorteil zu ziehen","Ein Angriff auf die Seed Phrase einer Wallet","Eine legitime Methode zur Preisfindung an einer Börse"], correct:0, note:"Viele DeFi-Protokolle verlassen sich auf externe Preis-Orakel — ein manipuliertes Orakel kann das gesamte Protokoll gefährden."},
+  {id:"pf27", tier:"pro", cat:"Profi", term:"Liquidationskaskade", q:"Was ist eine 'Liquidationskaskade'?", options:["Ein Kursrückgang löst Zwangsverkäufe aus, die den Kurs weiter drücken und dadurch noch mehr Liquidationen auslösen","Ein einmaliger, isolierter Liquidationsvorgang ohne weitere Folgen","Ein technischer Fehler, der Liquidationen komplett verhindert"], correct:0, note:"Besonders bei hohem Hebel im Markt kann ein anfänglich kleiner Rückgang eine Kettenreaktion auslösen."},
+  {id:"pf28", tier:"pro", cat:"Profi", term:"Funding Rate im Detail", q:"Was zeigt eine dauerhaft stark positive Funding Rate bei Perpetual Futures über die Marktstimmung an?", options:["Ein deutliches Übergewicht an Long-Positionen — der Markt ist stark bullish positioniert","Ein Übergewicht an Short-Positionen","Dass gar kein Handel stattfindet"], correct:0, note:"Extreme Funding Rates werden von Profis oft als Kontraindikator für eine mögliche Gegenbewegung gelesen."},
+  {id:"pf29", tier:"pro", cat:"Profi", term:"Leverage-Risiko bei Memecoins", q:"Warum gilt gehebeltes Trading bei Memecoins als besonders riskant?", options:["Weil die extreme Volatilität von Memecoins in Kombination mit Hebel sehr schnell zur Liquidation führen kann","Weil Hebel bei Memecoins technisch gar nicht möglich ist","Weil Memecoins grundsätzlich weniger volatil sind als große Coins"], correct:0, note:"Schon kleine, für Memecoins ganz normale Kursschwankungen können eine stark gehebelte Position komplett auslöschen."},
+  {id:"pf30", tier:"pro", cat:"Profi", term:"DEX-Aggregator-Routing", q:"Wie findet ein DEX-Aggregator wie Jupiter die beste Route für einen Trade?", options:["Er vergleicht Preise und Liquidität über mehrere DEX-Pools hinweg und teilt die Order ggf. auf, um den besten Gesamtpreis zu erzielen","Er wählt zufällig einen einzigen Pool aus","Er handelt ausschließlich über eine einzige, festgelegte Börse"], correct:0, note:"Kann eine große Order sogar über mehrere Pools gleichzeitig aufteilen, um die Slippage insgesamt zu senken."},
+  {id:"pf31", tier:"pro", cat:"Profi", term:"RPC-Rate-Limits für Bots", q:"Warum sind RPC-Rate-Limits eine wichtige Infrastruktur-Frage für Trading-Bots?", options:["Zu niedrige Limits können verhindern, dass ein Bot schnell genug auf Marktereignisse reagieren kann","Rate-Limits betreffen ausschließlich private Wallets, niemals Bots","Rate-Limits gibt es bei Solana grundsätzlich nicht"], correct:0, note:"Professionelle Bot-Betreiber zahlen deshalb oft gezielt für höhere Limits bei spezialisierten RPC-Anbietern."},
+  {id:"pf32", tier:"pro", cat:"Profi", term:"Validator Priority", q:"Wie kann die Stake-Gewichtung eines Validators die Reihenfolge von Transaktionen beeinflussen?", options:["Validatoren mit mehr Stake produzieren häufiger Blöcke und haben damit öfter Einfluss auf die Transaktionsreihenfolge","Stake-Gewichtung hat keinerlei Einfluss auf die Blockproduktion","Nur Validatoren ganz ohne Stake dürfen Blöcke produzieren"], correct:0, note:"Ein Grund, warum Dezentralisierung der Validator-Landschaft für faire Transaktionsreihenfolgen wichtig bleibt."},
+  {id:"pf33", tier:"pro", cat:"Profi", term:"Fair-Sequencing-Mechanismen", q:"Was ist das Ziel von 'Fair Sequencing'-Ansätzen gegen Front-Running?", options:["Die Reihenfolge von Transaktionen so zu gestalten, dass einzelne Akteure sie nicht mehr gezielt zu ihrem Vorteil manipulieren können","Alle Transaktionsgebühren komplett abzuschaffen","Nur noch eine einzige Transaktion pro Block zuzulassen"], correct:0, note:"Ein aktives Forschungs- und Entwicklungsfeld, da klassisches MEV ein strukturelles Problem vieler Blockchains ist."},
+  {id:"pf34", tier:"pro", cat:"Profi", term:"Token-Burn-Mechanismen", q:"Was unterscheidet einen manuellen Token-Burn von einem automatisierten Burn über eine Tax?", options:["Manuell entscheidet ein Team gezielt über einzelne Burn-Events, automatisiert läuft der Burn kontinuierlich über jede Transaktion","Beide Varianten sind technisch komplett identisch","Automatisierte Burns sind grundsätzlich illegal"], correct:0, note:"Automatisierte Burns über eine Transaktionssteuer sind bei vielen Memecoins ein verbreitetes Tokenomics-Element."},
+  {id:"pf35", tier:"pro", cat:"Profi", term:"Buyback-and-Burn", q:"Wie funktioniert ein 'Buyback-and-Burn'-Modell?", options:["Ein Projekt nutzt eigene Einnahmen, um Token vom Markt zurückzukaufen und anschließend zu verbrennen","Nutzer können Token direkt gegen neue NFTs eintauschen","Ein Projekt verbrennt automatisch die Hälfte jeder Einzahlung"], correct:0, note:"Soll die Supply reduzieren und gleichzeitig laufende Kaufnachfrage erzeugen, finanziert aus Protokoll-Einnahmen."},
+  {id:"pf36", tier:"pro", cat:"Profi", term:"Treasury-Management", q:"Was umfasst professionelles 'Treasury-Management' eines Krypto-Projekts?", options:["Die strategische Verwaltung der Projekt-eigenen Kapitalreserven, z.B. für Entwicklung, Marketing oder Liquidität","Ausschließlich die private Wallet eines einzelnen Entwicklers","Die Verwaltung der Kundendaten einer Börse"], correct:0, note:"Ein schlecht verwaltetes Treasury kann selbst ein sonst solides Projekt finanziell in Schwierigkeiten bringen."},
+  {id:"pf37", tier:"pro", cat:"Profi", term:"On-Chain-Governance-Abstimmung", q:"Wie läuft eine typische On-Chain-Governance-Abstimmung grob ab?", options:["Ein Vorschlag wird eingereicht, Token-Halter stimmen mit ihrem Stimmgewicht ab, das Ergebnis wird automatisch umgesetzt oder dokumentiert","Nur das Kernteam darf jemals abstimmen","Abstimmungen finden ausschließlich offline per E-Mail statt"], correct:0, note:"Die Transparenz einer On-Chain-Abstimmung lässt sich im Gegensatz zu Off-Chain-Prozessen öffentlich nachvollziehen."},
+  {id:"pf38", tier:"pro", cat:"Profi", term:"Cross-Program-Invocation", q:"Was ist eine 'Cross-Program-Invocation' (CPI) auf Solana?", options:["Ein Solana-Programm ruft innerhalb derselben Transaktion ein anderes Programm auf","Eine Transaktion zwischen zwei komplett unterschiedlichen Blockchains","Ein Fehlerprotokoll bei fehlgeschlagenen Transaktionen"], correct:0, note:"Ermöglicht komplexe Abläufe, bei denen z.B. ein DEX-Programm ein Token-Programm für den eigentlichen Transfer aufruft."},
+  {id:"pf39", tier:"pro", cat:"Profi", term:"Composability", q:"Was bedeutet 'Composability' im DeFi-Kontext?", options:["Verschiedene Protokolle lassen sich wie Bausteine miteinander kombinieren und aufeinander aufbauen","Jedes Protokoll muss zwingend komplett isoliert von allen anderen funktionieren","Composability beschreibt ausschließlich die Struktur von NFT-Kollektionen"], correct:0, note:"Oft als 'DeFi-Legoprinzip' beschrieben — ermöglicht enorme Innovationsgeschwindigkeit, aber auch komplexere Risiken."},
+  {id:"pf40", tier:"pro", cat:"Profi", term:"Systemisches Risiko im DeFi", q:"Warum kann ein Problem in einem einzelnen DeFi-Protokoll zu einem 'systemischen Risiko' für andere Protokolle werden?", options:["Weil viele Protokolle durch Composability eng miteinander verzahnt sind und sich Probleme dadurch weiterverbreiten können","Weil DeFi-Protokolle grundsätzlich komplett voneinander isoliert laufen","Weil systemisches Risiko nur bei zentralen Börsen existieren kann"], correct:0, note:"Genau diese Verkettung war ein wichtiger Faktor bei mehreren großen Krypto-Krisen der letzten Jahre."},
+];
+
+var TIERS = [
+  {key:"basic", label:"Basic", sub:"Grundwissen"},
+  {key:"adv", label:"Erweitert", sub:"Fortgeschritten"},
+  {key:"pro", label:"Pro", sub:"Insider-Level"}
+];
+
+var configOk = (typeof SUPABASE_URL === "string" && SUPABASE_URL.indexOf("https://") === 0 &&
+                typeof SUPABASE_ANON_KEY === "string" && SUPABASE_ANON_KEY.length > 10 &&
+                typeof supabase !== "undefined");
+var sb = configOk ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+var auth = { user:null, sessionChecked:false };
+var mastered = new Set();
+
+function currentDisplayName(){
+  if(!auth.user) return "";
+  var meta = auth.user.user_metadata || {};
+  return meta.full_name || meta.name || meta.custom_claims && meta.custom_claims.global_name || auth.user.email || "CAGE-Mitglied";
+}
+function currentAvatarUrl(){
+  if(!auth.user) return null;
+  var meta = auth.user.user_metadata || {};
+  return meta.avatar_url || null;
+}
+
+function loginWithDiscord(){
+  if(!sb) return;
+  sb.auth.signInWithOAuth({ provider:"discord", options:{ redirectTo: window.location.href } });
+}
+function logout(){
+  if(!sb) return;
+  sb.auth.signOut().then(function(){
+    auth.user = null;
+    mastered = new Set();
+    setView("gate");
+  });
+}
+
+function loadProgress(){
+  if(!sb || !auth.user) return Promise.resolve();
+  return sb.from("progress").select("mastered").eq("user_id", auth.user.id).maybeSingle()
+    .then(function(res){
+      if(res.error){ return; }
+      if(res.data){
+        mastered = new Set(res.data.mastered || []);
+      } else {
+        mastered = new Set();
+        return sb.from("progress").upsert({
+          user_id: auth.user.id,
+          discord_username: currentDisplayName(),
+          mastered: []
+        });
+      }
+    });
+}
+
+function persistMastered(){
+  if(!sb || !auth.user) return;
+  sb.from("progress").upsert({
+    user_id: auth.user.id,
+    discord_username: currentDisplayName(),
+    mastered: Array.from(mastered),
+    updated_at: new Date().toISOString()
+  }).then(function(res){
+    if(res.error) console.error("CAGE: Fortschritt konnte nicht gespeichert werden.", res.error);
+  });
+}
+
+function questionsByTier(tier){
+  return QUESTIONS.filter(function(q){ return q.tier === tier; });
+}
+function tierProgress(tier){
+  var qs = questionsByTier(tier);
+  var done = qs.filter(function(q){ return mastered.has(q.id); }).length;
+  return {done:done, total:qs.length, pct: qs.length ? Math.round(done/qs.length*100) : 0};
+}
+function overallProgress(){
+  var total = QUESTIONS.length;
+  var done = QUESTIONS.filter(function(q){ return mastered.has(q.id); }).length;
+  return {done:done, total:total, pct: total ? Math.round(done/total*100) : 0};
+}
+function levelLabel(pct){
+  if(pct >= 100) return "CAGE Veteran";
+  if(pct >= 80) return "Degen Pro";
+  if(pct >= 50) return "Aktiver Trader";
+  if(pct >= 20) return "Lernender Trader";
+  return "Newbie";
+}
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1; i>0; i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t = a[i]; a[i]=a[j]; a[j]=t;
+  }
+  return a;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+var state = { view:"loading", quiz:null };
+
+function setView(v){
+  if(v !== "gate" && v !== "loading" && !auth.user) v = "gate";
+  state.view = v;
+  state.quiz = null;
+  render();
+  window.scrollTo(0,0);
+}
+
+function startQuiz(tier){
+  var qs = shuffle(questionsByTier(tier));
+  var queue = qs.map(function(q){
+    var opts = q.options.map(function(text, i){ return {text:text, isCorrect: i === q.correct}; });
+    opts = shuffle(opts);
+    return {id:q.id, tier:q.tier, term:q.term, question:q.q, note:q.note, opts:opts};
+  });
+  state.view = "quiz";
+  state.quiz = {tier:tier, queue:queue, idx:0, selected:null, confirmed:false, correctCount:0, newlyMastered:0, finished:false};
+  render();
+  window.scrollTo(0,0);
+}
+
+function selectOption(i){
+  if(state.quiz.confirmed) return;
+  state.quiz.selected = i;
+  render();
+}
+
+function confirmAnswer(){
+  var quiz = state.quiz;
+  if(quiz.selected === null || quiz.confirmed) return;
+  quiz.confirmed = true;
+  var current = quiz.queue[quiz.idx];
+  var wasCorrect = current.opts[quiz.selected].isCorrect;
+  if(wasCorrect){
+    quiz.correctCount++;
+    if(!mastered.has(current.id)){
+      mastered.add(current.id);
+      persistMastered();
+      quiz.newlyMastered++;
+    }
+  }
+  render();
+}
+
+function nextQuestion(){
+  var quiz = state.quiz;
+  if(quiz.idx < quiz.queue.length - 1){
+    quiz.idx++;
+    quiz.selected = null;
+    quiz.confirmed = false;
+  } else {
+    quiz.finished = true;
+  }
+  render();
+  window.scrollTo(0,0);
+}
+
+function resetProgress(){
+  if(!window.confirm("Lernstand wirklich zurücksetzen? Alle als 'gelernt' markierten Begriffe werden entfernt. Das Quiz selbst bleibt natürlich bestehen.")) return;
+  mastered = new Set();
+  persistMastered();
+  render();
+}
+
+var lexState = { filter:"all", search:"" };
+
+function renderTopbar(){
+  document.querySelectorAll(".tab-btn").forEach(function(btn){
+    btn.classList.toggle("active", btn.dataset.view === state.view || (state.view === "quiz" && btn.dataset.view === "home"));
+  });
+
+  var area = document.getElementById("statsArea");
+  if(!auth.user){
+    area.innerHTML = "";
+    return;
+  }
+  var op = overallProgress();
+  var avatar = currentAvatarUrl();
+  var html = '<div class="user-chip">';
+  html += avatar ? '<img class="user-avatar" src="'+escapeHtml(avatar)+'" alt="">' : '';
+  html += '<span class="user-name">'+escapeHtml(currentDisplayName())+'</span>';
+  html += '</div>';
+  html += '<div class="stat"><div class="stat-value mono" id="xpValue">'+(op.done*10)+' XP</div><div class="stat-label" id="levelLabel">'+levelLabel(op.pct)+' · '+op.pct+'%</div></div>';
+  html += '<button class="reset-btn" id="resetBtn">Lernstand zurücksetzen</button>';
+  html += '<button class="reset-btn" id="logoutBtn">Abmelden</button>';
+  area.innerHTML = html;
+
+  document.getElementById("resetBtn").addEventListener("click", resetProgress);
+  document.getElementById("logoutBtn").addEventListener("click", logout);
+}
+
+function renderLoading(){
+  document.getElementById("app").innerHTML = '<div class="loading-wrap">Lädt…</div>';
+}
+
+function renderGate(){
+  var app = document.getElementById("app");
+  if(!sb){
+    app.innerHTML = '<div class="gate-config-error">Die Seite ist noch nicht fertig eingerichtet: <code>config.js</code> fehlt oder enthält keine gültigen Supabase-Werte. Siehe <code>SETUP.md</code>.</div>';
+    return;
+  }
+  var html = '<div class="gate-wrap">';
+  html += '<div class="gate-eyebrow">CAGE Terminal</div>';
+  html += '<div class="gate-title">Erst anmelden, dann üben.</div>';
+  html += '<div class="gate-sub">Dein Fortschritt hängt an deinem Discord-Account, nicht an diesem Gerät. Melde dich einmal an und dein XP-Stand ist überall da, wo du dich wieder einloggst.</div>';
+  html += '<button class="discord-btn" id="loginBtn">Mit Discord anmelden</button>';
+  html += '</div>';
+  app.innerHTML = html;
+  document.getElementById("loginBtn").addEventListener("click", loginWithDiscord);
+}
+
+function renderHome(){
+  var op = overallProgress();
+  var html = "";
+  html += '<div class="hero-line"><span class="eyebrow">CAGE Terminal</span></div>';
+  html += '<h1 class="hero-title">Memecoin-Wissen im Ring.</h1>';
+  html += '<p class="hero-sub">Drei Stufen, echtes Trading-Vokabular, keine Ausreden. Beantworte, bestätige, dann siehst du, ob du richtig lagst. Wiederhole so oft du willst — jede Runde macht dich schneller im echten Chart.</p>';
+  html += '<div class="tier-list">';
+  TIERS.forEach(function(t){
+    var p = tierProgress(t.key);
+    html += '<div class="tier-card">';
+    html += '<div class="tier-top"><div><div class="tier-name">'+t.label+'</div><div class="tier-sub">'+t.sub+'</div></div><div class="tier-count mono">'+p.done+' / '+p.total+' gelernt</div></div>';
+    html += '<div class="bar-track"><div class="bar-fill" style="width:'+p.pct+'%"></div></div>';
+    html += '<div class="tier-bottom"><div class="tier-pct">'+p.pct+'% abgeschlossen</div><button class="btn" data-start="'+t.key+'">'+(p.done>0 ? "Weiter üben" : "Quiz starten")+'</button></div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  html += '<div class="footnote">Dein Fortschritt hängt an deinem Discord-Account und wird zentral gespeichert — logg dich auf jedem Gerät mit demselben Account ein, und dein Lernstand ist sofort da.</div>';
+  document.getElementById("app").innerHTML = html;
+
+  document.querySelectorAll("[data-start]").forEach(function(btn){
+    btn.addEventListener("click", function(){ startQuiz(btn.dataset.start); });
+  });
+}
+
+function renderQuiz(){
+  var quiz = state.quiz;
+  var app = document.getElementById("app");
+
+  if(quiz.finished){
+    var tierMeta = TIERS.filter(function(t){ return t.key === quiz.tier; })[0];
+    var xpGained = quiz.newlyMastered * 10;
+    var html = '<div class="quiz-card result-wrap">';
+    html += '<div class="result-kicker">'+tierMeta.label+' · Runde abgeschlossen</div>';
+    html += '<div class="result-score">'+quiz.correctCount+' / '+quiz.queue.length+' richtig</div>';
+    html += '<div class="result-xp mono" id="xpGainedLine">+0 XP</div>';
+    html += '<div class="result-actions">';
+    html += '<button class="btn" id="againBtn">Nochmal üben</button>';
+    html += '<button class="btn-ghost" id="homeBtn">Zur Übersicht</button>';
+    html += '</div></div>';
+    app.innerHTML = html;
+    document.getElementById("againBtn").addEventListener("click", function(){ startQuiz(quiz.tier); });
+    document.getElementById("homeBtn").addEventListener("click", function(){ setView("home"); });
+
+    var target = xpGained, start = 0, dur = 700, t0 = null;
+    var el = document.getElementById("xpGainedLine");
+    if(target > 0){
+      function step(ts){
+        if(!t0) t0 = ts;
+        var p = Math.min(1, (ts-t0)/dur);
+        el.textContent = "+" + Math.round(p*target) + " XP" + (quiz.newlyMastered>0 ? " · "+quiz.newlyMastered+" neue Begriffe gelernt" : "");
+        if(p<1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    } else {
+      el.textContent = "+0 XP — alles hier war schon gelernt, gut geübt trotzdem";
+    }
+    return;
+  }
+
+  var current = quiz.queue[quiz.idx];
+  var tierMeta = TIERS.filter(function(t){ return t.key === quiz.tier; })[0];
+
+  var html = '<div class="quiz-card">';
+  html += '<div class="quiz-meta"><span class="quiz-progress">'+tierMeta.label+' · Frage '+(quiz.idx+1)+' / '+quiz.queue.length+'</span><span class="quiz-progress">'+quiz.correctCount+' richtig</span></div>';
+  html += '<div class="quiz-term">'+escapeHtml(current.term)+'</div>';
+  html += '<div class="quiz-question">'+escapeHtml(current.question)+'</div>';
+  html += '<div class="options">';
+  current.opts.forEach(function(opt, i){
+    var cls = "option-btn";
+    var mark = String.fromCharCode(65+i);
+    if(quiz.confirmed){
+      if(opt.isCorrect) cls += " correct";
+      else if(i === quiz.selected) cls += " wrong";
+      mark = opt.isCorrect ? "✓" : (i === quiz.selected ? "✕" : String.fromCharCode(65+i));
+    } else if(i === quiz.selected){
+      cls += " selected";
+    }
+    html += '<button class="'+cls+'" data-opt="'+i+'" '+(quiz.confirmed ? "disabled" : "")+'><span class="option-mark">'+mark+'</span><span>'+escapeHtml(opt.text)+'</span></button>';
+  });
+  html += '</div>';
+  html += '<div class="explain'+(quiz.confirmed ? " show" : "")+'">'+escapeHtml(current.note)+'</div>';
+  html += '<div class="quiz-actions">';
+  if(!quiz.confirmed){
+    html += '<button class="btn" id="confirmBtn" '+(quiz.selected===null ? "disabled" : "")+'>Antwort bestätigen</button>';
+  } else {
+    html += '<button class="btn" id="nextBtn">'+(quiz.idx < quiz.queue.length-1 ? "Nächste Frage" : "Ergebnis anzeigen")+'</button>';
+  }
+  html += '</div></div>';
+
+  app.innerHTML = html;
+
+  document.querySelectorAll("[data-opt]").forEach(function(btn){
+    btn.addEventListener("click", function(){ selectOption(parseInt(btn.dataset.opt,10)); });
+  });
+  var cb = document.getElementById("confirmBtn");
+  if(cb) cb.addEventListener("click", confirmAnswer);
+  var nb = document.getElementById("nextBtn");
+  if(nb) nb.addEventListener("click", nextQuestion);
+}
+
+function renderLexikon(){
+  var app = document.getElementById("app");
+  var html = "";
+  html += '<div class="hero-line"><span class="eyebrow">Nachschlagen</span></div>';
+  html += '<h1 class="hero-title">Lexikon</h1>';
+  html += '<p class="hero-sub">Alle Begriffe aus dem Quiz an einem Ort — jederzeit durchsuchbar, unabhängig vom Lernstand.</p>';
+  html += '<div class="lex-controls">';
+  html += '<input class="lex-search" id="lexSearch" type="text" placeholder="Begriff oder Stichwort suchen..." value="'+escapeHtml(lexState.search)+'">';
+  html += '<button class="chip'+(lexState.filter==="all"?" active":"")+'" data-filter="all">Alle</button>';
+  TIERS.forEach(function(t){
+    html += '<button class="chip'+(lexState.filter===t.key?" active":"")+'" data-filter="'+t.key+'">'+t.label+'</button>';
+  });
+  html += '</div>';
+
+  var list = QUESTIONS.filter(function(q){
+    if(lexState.filter !== "all" && q.tier !== lexState.filter) return false;
+    if(lexState.search){
+      var s = lexState.search.toLowerCase();
+      return q.term.toLowerCase().indexOf(s) !== -1 || q.note.toLowerCase().indexOf(s) !== -1 || q.q.toLowerCase().indexOf(s) !== -1;
+    }
+    return true;
+  });
+
+  html += '<div class="lex-list">';
+  if(list.length === 0){
+    html += '<div class="lex-empty">Kein Begriff gefunden.</div>';
+  } else {
+    list.forEach(function(q){
+      var tierMeta = TIERS.filter(function(t){ return t.key === q.tier; })[0];
+      html += '<div class="lex-item">';
+      html += '<div class="lex-top"><span class="lex-term">'+escapeHtml(q.term)+'</span><span class="lex-badge tier-'+q.tier+'">'+tierMeta.label+'</span>'+(mastered.has(q.id) ? '<span class="lex-learned">gelernt</span>' : '')+'</div>';
+      html += '<div class="lex-def">'+escapeHtml(q.note)+'</div>';
+      html += '</div>';
+    });
+  }
+  html += '</div>';
+
+  app.innerHTML = html;
+
+  document.getElementById("lexSearch").addEventListener("input", function(e){
+    lexState.search = e.target.value;
+    renderLexikon();
+    document.getElementById("lexSearch").focus();
+    var val = document.getElementById("lexSearch").value;
+    document.getElementById("lexSearch").setSelectionRange(val.length, val.length);
+  });
+  document.querySelectorAll("[data-filter]").forEach(function(btn){
+    btn.addEventListener("click", function(){ lexState.filter = btn.dataset.filter; renderLexikon(); });
+  });
+}
+
+function render(){
+  renderTopbar();
+  if(state.view === "loading") renderLoading();
+  else if(state.view === "gate") renderGate();
+  else if(state.view === "home") renderHome();
+  else if(state.view === "quiz") renderQuiz();
+  else if(state.view === "lexikon") renderLexikon();
+}
+
+document.getElementById("logoBtn").addEventListener("click", function(){ setView(auth.user ? "home" : "gate"); });
+document.querySelectorAll(".tab-btn").forEach(function(btn){
+  btn.addEventListener("click", function(){ setView(btn.dataset.view); });
+});
+
+function boot(){
+  if(!sb){
+    state.view = "gate";
+    render();
+    return;
+  }
+  sb.auth.onAuthStateChange(function(event, session){
+    if(session && session.user){
+      auth.user = session.user;
+      loadProgress().then(function(){ setView("home"); });
+    } else if(event === "SIGNED_OUT" || event === "INITIAL_SESSION"){
+      auth.user = null;
+      mastered = new Set();
+      setView("gate");
+    }
+  });
+}
+
+render();
+boot();
+})();
+</script>
+</body>
+</html>
