@@ -692,17 +692,15 @@ function loadProgress(){
   return sb.from("progress").select("mastered").eq("user_id", auth.user.id).maybeSingle()
     .then(function(res){
       if(res.error){ return; }
-      if(res.data){
-        mastered = new Set(res.data.mastered || []);
-      } else {
-        mastered = new Set();
-        return sb.from("progress").upsert({
-          user_id: auth.user.id,
-          discord_username: currentDisplayName(),
-          avatar_url: currentAvatarUrl(),
-          mastered: []
-        });
-      }
+      mastered = new Set((res.data && res.data.mastered) || []);
+      // Bei jedem Login Name/Avatar auffrischen (z.B. falls sich der Discord-Name/-Avatar geändert hat
+      // oder die Zeile noch aus der Zeit vor der Bestenliste stammt und noch keinen Avatar gespeichert hat).
+      return sb.from("progress").upsert({
+        user_id: auth.user.id,
+        discord_username: currentDisplayName(),
+        avatar_url: currentAvatarUrl(),
+        mastered: Array.from(mastered)
+      });
     });
 }
 
