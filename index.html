@@ -232,6 +232,17 @@ button{font:inherit;color:inherit;}
 
 .loading-wrap{max-width:460px; margin:100px auto 0; text-align:center; color:var(--text-dim); font-size:13px; font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; letter-spacing:0.04em;}
 
+.board-list{display:flex; flex-direction:column;}
+.board-row{display:flex; align-items:center; gap:14px; padding:12px 6px; border-bottom:1px solid var(--border);}
+.board-row:last-child{border-bottom:none;}
+.board-row.me{background:var(--accent-soft); border-radius:2px;}
+.board-rank{width:30px; text-align:right; font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-weight:800; font-size:14px; color:var(--text-dim); font-variant-numeric:tabular-nums;}
+.board-row.top1 .board-rank{color:var(--accent); font-size:16px;}
+.board-row.top2 .board-rank, .board-row.top3 .board-rank{color:var(--accent); opacity:0.75;}
+.board-name{flex:1; font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.board-you{font-size:11px; color:var(--accent); font-weight:700; letter-spacing:0.02em;}
+.board-xp{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; font-weight:700; color:var(--good); font-variant-numeric:tabular-nums; font-size:13px;}
+
 @media (prefers-reduced-motion: reduce){
   *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
 }
@@ -254,6 +265,7 @@ button{font:inherit;color:inherit;}
     <div class="tabs" id="tabs">
       <button class="tab-btn" data-view="home">Übersicht</button>
       <button class="tab-btn" data-view="lexikon">Lexikon</button>
+      <button class="tab-btn" data-view="leaderboard">Bestenliste</button>
     </div>
     <div class="stats-readout" id="statsArea"></div>
   </div>
@@ -670,6 +682,7 @@ function logout(){
   sb.auth.signOut().then(function(){
     auth.user = null;
     mastered = new Set();
+    leaderboardData = null;
     setView("gate");
   });
 }
@@ -686,6 +699,7 @@ function loadProgress(){
         return sb.from("progress").upsert({
           user_id: auth.user.id,
           discord_username: currentDisplayName(),
+          avatar_url: currentAvatarUrl(),
           mastered: []
         });
       }
@@ -697,11 +711,36 @@ function persistMastered(){
   sb.from("progress").upsert({
     user_id: auth.user.id,
     discord_username: currentDisplayName(),
+    avatar_url: currentAvatarUrl(),
     mastered: Array.from(mastered),
     updated_at: new Date().toISOString()
   }).then(function(res){
     if(res.error) console.error("CAGE: Fortschritt konnte nicht gespeichert werden.", res.error);
+    else leaderboardData = null;
   });
+}
+
+var leaderboardData = null;
+
+function loadLeaderboard(){
+  if(!sb) return;
+  sb.from("progress").select("user_id, discord_username, avatar_url, mastered")
+    .then(function(res){
+      if(res.error){
+        console.error("CAGE: Bestenliste konnte nicht geladen werden.", res.error);
+        leaderboardData = [];
+      } else {
+        leaderboardData = (res.data || []).map(function(row){
+          return {
+            userId: row.user_id,
+            name: row.discord_username || "CAGE-Mitglied",
+            avatar: row.avatar_url,
+            xp: (row.mastered || []).length * 10
+          };
+        }).sort(function(a,b){ return b.xp - a.xp; });
+      }
+      if(state.view === "leaderboard") render();
+    });
 }
 
 function questionsByTier(tier){
@@ -849,6 +888,37 @@ function renderGate(){
   html += '</div>';
   app.innerHTML = html;
   document.getElementById("loginBtn").addEventListener("click", loginWithDiscord);
+}
+
+function renderLeaderboard(){
+  var app = document.getElementById("app");
+  if(leaderboardData === null){
+    app.innerHTML = '<div class="loading-wrap">Lädt Bestenliste…</div>';
+    loadLeaderboard();
+    return;
+  }
+  var html = "";
+  html += '<div class="hero-line"><span class="eyebrow">Rangliste</span></div>';
+  html += '<h1 class="hero-title">Bestenliste</h1>';
+  html += '<p class="hero-sub">Alle CAGE-Mitglieder, die schon geübt haben — sortiert nach gesammeltem XP.</p>';
+  if(leaderboardData.length === 0){
+    html += '<div class="lex-empty">Noch keine Einträge — sei der oder die Erste.</div>';
+  } else {
+    html += '<div class="board-list">';
+    leaderboardData.forEach(function(row, i){
+      var isMe = auth.user && row.userId === auth.user.id;
+      var topCls = i === 0 ? " top1" : (i === 1 ? " top2" : (i === 2 ? " top3" : ""));
+      html += '<div class="board-row'+topCls+(isMe ? " me" : "")+'">';
+      html += '<div class="board-rank">'+(i+1)+'</div>';
+      html += row.avatar ? '<img class="user-avatar" src="'+escapeHtml(row.avatar)+'" alt="">' : '<span class="user-avatar"></span>';
+      html += '<div class="board-name">'+escapeHtml(row.name)+'</div>';
+      if(isMe) html += '<span class="board-you">DU</span>';
+      html += '<div class="board-xp">'+row.xp+' XP</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+  app.innerHTML = html;
 }
 
 function renderHome(){
@@ -1009,6 +1079,7 @@ function render(){
   else if(state.view === "home") renderHome();
   else if(state.view === "quiz") renderQuiz();
   else if(state.view === "lexikon") renderLexikon();
+  else if(state.view === "leaderboard") renderLeaderboard();
 }
 
 document.getElementById("logoBtn").addEventListener("click", function(){ setView(auth.user ? "home" : "gate"); });

@@ -11,6 +11,7 @@ Eine eigenständige Quiz-Seite für den CAGE-Discord: Memecoin-Trading-Vokabular
 - **Lexikon**: alle Begriffe durchsuchbar und filterbar nach Stufe, unabhängig vom eigenen Lernstand.
 - **Lernstand zurücksetzen**: mit Sicherheitsabfrage, setzt nur die "gelernt"-Markierungen zurück, nicht das Quiz selbst.
 - **Login mit Discord, Pflicht**: Ohne Anmeldung sieht man nur den Login-Bildschirm. Der Fortschritt hängt am Discord-Account, nicht am Gerät oder Browser — Login auf einem anderen Gerät zeigt sofort denselben Stand.
+- **Bestenliste**: alle Mitglieder nach XP sortiert, mit Rang, Avatar und Name — die eigene Zeile ist hervorgehoben. Ehrlicher Hinweis: Ohne eigenen Server lässt sich XP-Manipulation über die Browser-Konsole technisch nicht hundertprozentig verhindern — für ein lockeres Übungs-Quiz im Discord ist das Risiko vertretbar.
 
 ## Wie Login & Speicherung funktionieren
 
